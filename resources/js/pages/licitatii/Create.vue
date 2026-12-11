@@ -1,0 +1,66 @@
+<script setup lang="ts">
+import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import AppLayout from '@/layouts/AppLayout.vue';
+import { Head, useForm } from '@inertiajs/vue3';
+import { LoaderCircle, Upload } from 'lucide-vue-next';
+
+const props = defineProps<{ seturi: { id: number; nume: string }[] }>();
+
+const form = useForm<{ titlu: string; template_set_id: number | null; fisiere: File[] }>({
+    titlu: '',
+    template_set_id: props.seturi[0]?.id ?? null,
+    fisiere: [],
+});
+
+function alege(e: Event) {
+    form.fisiere = Array.from((e.target as HTMLInputElement).files ?? []);
+}
+function trimite() {
+    form.post(route('licitatii.store'), { forceFormData: true });
+}
+</script>
+
+<template>
+    <Head title="Licitație nouă" />
+    <AppLayout :breadcrumbs="[{ title: 'Licitații', href: '/licitatii' }, { title: 'Licitație nouă', href: '/licitatii/noua' }]">
+        <form class="flex max-w-2xl flex-col gap-6 p-4" @submit.prevent="trimite">
+            <h1 class="text-xl font-semibold">Licitație nouă</h1>
+
+            <div class="grid gap-2">
+                <Label for="fisiere">Documentația licitației</Label>
+                <label for="fisiere" class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-8 text-center hover:bg-muted/30">
+                    <Upload class="size-6 text-muted-foreground" />
+                    <span class="font-medium">Alege fișierele</span>
+                    <span class="text-sm text-muted-foreground">Caiet de sarcini, fișa de date, anunțul, clarificările, modelul de contract. PDF, DOC/DOCX sau o arhivă ZIP, max. 50 MB fiecare.</span>
+                </label>
+                <input id="fisiere" type="file" multiple class="sr-only" accept=".pdf,.doc,.docx,.odt,.rtf,.zip" @change="alege" />
+                <ul v-if="form.fisiere.length" class="text-sm">
+                    <li v-for="f in form.fisiere" :key="f.name">• {{ f.name }} ({{ (f.size / 1024 / 1024).toFixed(1) }} MB)</li>
+                </ul>
+                <InputError :message="form.errors.fisiere || form.errors['fisiere.0']" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="set">Tipul ofertei (setul de șabloane)</Label>
+                <select id="set" v-model="form.template_set_id" class="h-9 rounded-md border bg-transparent px-3 text-sm">
+                    <option v-for="s in seturi" :key="s.id" :value="s.id">{{ s.nume }}</option>
+                </select>
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="titlu">Denumire internă (opțional)</Label>
+                <Input id="titlu" v-model="form.titlu" placeholder="Se completează automat cu obiectul contractului" />
+            </div>
+
+            <div class="flex items-center gap-3">
+                <Button type="submit" :disabled="form.processing || !form.fisiere.length">
+                    <LoaderCircle v-if="form.processing" class="size-4 animate-spin" /> Încarcă și extrage datele
+                </Button>
+                <span class="text-sm text-muted-foreground">AI-ul citește documentele și completează fișa procedurii în 1–3 minute.</span>
+            </div>
+        </form>
+    </AppLayout>
+</template>

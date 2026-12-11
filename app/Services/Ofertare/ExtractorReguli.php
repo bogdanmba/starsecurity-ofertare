@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Services\Ofertare;
+
+use App\Models\Tender;
+
+/**
+ * Extragere fără AI, prin reguli (expresii regulate), folosită cât timp nu există ANTHROPIC_API_KEY.
+ * Găsește datele cu format previzibil (numere de procedură, CPV, valori, termene, garanții) și le
+ * întoarce în același format ca ExtractorAI: valoare + document + pagină + citat.
+ * Textele specifice obiectivului (amplasament, vulnerabilități, consemne) NU se pot redacta prin reguli:
+ * rămân goale, iar verificările cer completarea lor de către om.
+ */
+class ExtractorReguli
+{
+    /** câmp => listă de [regex, grupul cu valoarea, transformare opțională] */
+    private function reguli(): array
+    {
+        $suma = '(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)';
+        $data = '(\d{2}\.\d{2}\.\d{4})(?:[^\d\n]{1,12}(\d{1,2}[:.]\d{2}))?';
+
+        return [
+            'procedura_nr' => [['/\b(RO\d{6,10}_\d{4}_[A-Z]{3,8}\d{5,9})\b/u', 1]],
+            'anunt_nr' => [['/\b((?:CN|SCN|ADV|CAN)\s?\d{6,9}(?:\s*(?:\/|din)\s*\d{2}\.\d{2}\.\d{4})?)/u', 1]],
+            'cpv' => [['/\b(79713000-5)\b/u', 1], ['/\bCPV[^\d\n]{0,20}(\d{8}-\d)\b/iu', 1]],
+            'valoare_estimata' => [
+                ['/valoare[a]?\s+(?:total[ăa]\s+)?estimat[ăa][^\d\n]{0,120}?'.$suma.'\s*(?:lei|RON)/iu', 1, 'suma'],
+            ],
+            'garantie_participare' => [
+                ['/garan[tț]i[ae]\s+de\s+participare[^\d\n]{0,120}?'.$suma.'\s*(?:lei|RON)/iu', 1, 'suma'],
+            ],
+            'garantie_valabilitate_zile' => [
+                ['/garan[tț]i\w*\s+de\s+participare[^.]{0,250}?valabil\w*[^\d.]{0,60}(\d{2,3})\s*(?:de\s+)?zile/iu', 1],
+            ],
+            'garantie_buna_executie_pct' => [['/bun[ăa]\s+execu[tț]ie[^%\n]{0,120}?(\d{1,2})\s*%/iu', 1]],
+            'valabilitate_oferta_zile' => [['/valabilitate\w*\s+(?:a\s+)?ofert\w*[^\d\n]{0,80}?(\d{2,3})\s*(?:de\s+)?zile/iu', 1],
+                ['/ofert\w*\s+(?:trebuie\s+s[ăa]\s+)?(?:r[ăa]m[aâ]n[ăa]\s+)?valabil\w*[^\d\n]{0,80}?(\d{2,3})\s*(?:de\s+)?zile/iu', 1]],
+            'nr_posturi' => [['/\b(\d{1,2})\s*(?:\(\w+\)\s*)?posturi/iu', 1]],
+            'ore_total' => [['/total[^\d\n]{0,60}?(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore/iu', 1, 'intreg'],
+                ['/(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore\s*(?:\/\s*an|anual|total)/iu', 1, 'intreg']],
+            'durata_luni' => [['/durat[aă][^\d\n]{0,80}?(\d{1,2})\s*(?:de\s+)?luni/iu', 1]],
+            'termen_depunere' => [['/(?:termen\w*|data)[\s-]+limit[ăa]\w*\s+(?:de\s+|pentru\s+)?(?:depunere|primire)\w*[^\d\n]{0,80}'.$data.'/iu', 'data']],
+            'termen_clarificari' => [['/clarific\w+[^\n]{0,100}?(?:p[aâ]n[ăa]\s+la|termen\w*)[^\d\n]{0,40}'.$data.'/iu', 'data']],
+            'autoritate_cif' => [['/(?:C\.?I\.?F\.?|C\.?U\.?I\.?|cod\s+fiscal)[\s:]*((?:RO\s?)?\d{4,10})/iu', 1]],
+            'criteriu' => [['/(pre[tț]ul\s+cel\s+mai\s+sc[aă]zut|cel\s+mai\s+bun\s+raport\s+calitate[\s-]+pre[tț]|cel\s+mai\s+bun\s+raport\s+calitate[\s-]+cost)/iu', 1, 'ucfirst']],
+            'lege_principala' => [['/Legea\s+(?:nr\.\s*)?(98|99)\s*\/\s*2016/iu', 1, 'lege']],
+            'procedura_tip' => [['/(licita[tț]ie\s+deschis[aă](?:,?\s*online)?|procedur[aă]\s+simplificat[aă]|negociere\s+(?:f[aă]r[aă]|competitiv)\w*[^,.;\n]{0,30}|achizi[tț]ie\s+direct[aă])/iu', 1, 'ucfirst']],
+            'interventie_minute' => [['/interven[tț]i\w*[^.\n]{0,100}?(?:maxim(?:um)?|cel\s+mult|în\s+(?:max\.?\s*)?)\s*(\d{1,2})\s*min/iu', 1]],
+            'caiet_nr' => [['/caiet(?:ul)?\s+de\s+sarcini\s+nr\.?\s*([A-Z0-9][A-Z0-9\/.\-]{2,40}(?:\s*(?:din|\/)\s*\d{2}\.\d{2}\.\d{4})?)/iu', 1]],
+            'obiect' => [['/(?:obiectul\s+(?:contractului|achizi[tț]iei)|denumire\s+contract|titlu(?:l)?\s+(?:contractului|achizi[tț]iei))\s*(?:este\s*[„"«]?|[:–-]\s*[„"«]?|[„"«])\s*([^"”»\n]{10,160})/iu', 1, 'trim']],
+            'autoritate' => [['/(?:autoritate|entitate)\s+contractant[ăa]\s*(?::|–|-|este)\s*([^\n,;]{5,150})/iu', 1, 'trim']],
+        ];
+    }
+
+    /** @return array același format ca ExtractorAI::extrageFisa */
+    public function extrage(Tender $tender): array
+    {
+        $campuri = [];
+        foreach (ExtractorAI::CAMPURI as $k => $_) {
+            $campuri[$k] = ['value' => null, 'doc' => null, 'page' => null, 'quote' => null];
+        }
+
+        foreach ($this->reguli() as $camp => $variante) {
+            foreach ($variante as $regula) {
+                $gasit = $this->cauta($tender, $regula);
+                if ($gasit) {
+                    $campuri[$camp] = $gasit;
+                    break;
+                }
+            }
+        }
+
+        // Valori derivate, marcate ca atare (fără sursă: trebuie verificate de om).
+        if ($campuri['cpv']['value'] === '79713000-5') {
+            $campuri['cpv_denumire']['value'] = 'Servicii de pază (Rev.2)';
+        }
+        if ($campuri['lege_principala']['value']) {
+            $campuri['legislatie']['value'] = $campuri['lege_principala']['value'] === 'Legea nr. 99/2016'
+                ? 'Legea nr. 99/2016, Legea nr. 101/2016, HG nr. 394/2016, Legea nr. 333/2003'
+                : 'Legea nr. 98/2016, Legea nr. 101/2016, HG nr. 395/2016, Legea nr. 333/2003';
+        }
+        if ($campuri['obiect']['value']) {
+            $campuri['obiect_scurt']['value'] = mb_strimwidth($campuri['obiect']['value'], 0, 60, '…');
+        }
+        if ($campuri['nr_posturi']['value'] && ! $campuri['ore_total']['value'] && ($d = (int) $campuri['durata_luni']['value'])) {
+            // posturi 24/7: 8.760 ore/an pe post
+            $campuri['ore_total']['value'] = (string) round((int) $campuri['nr_posturi']['value'] * 8760 * $d / 12);
+            $campuri['ore_total']['quote'] = 'calculat: posturi × 24 h × 365 zile × durată (presupune posturi permanente)';
+        }
+
+        return [
+            'campuri' => $campuri,
+            'posturi' => [],
+            'cerinte' => [],
+            'grila_diminuare' => [],
+            'cerinte_calificare' => [],
+            'observatii' => [
+                'Extragere prin reguli (fără AI): verifică fiecare valoare cu sursa. Posturile, cerințele pentru Formularul 2 '
+                .'și textele specifice obiectivului trebuie completate manual sau cu AI, după configurarea cheii API.',
+            ],
+        ];
+    }
+
+    private function cauta(Tender $tender, array $regula): ?array
+    {
+        [$re, $grup] = $regula;
+        $transf = $regula[2] ?? null;
+        foreach ($tender->files as $f) {
+            foreach ($f->pages() as $i => $pagina) {
+                $text = preg_replace('/[ \t]+/u', ' ', $pagina);
+                if (! preg_match($re, $text, $m)) {
+                    continue;
+                }
+                $valoare = $grup === 'data'
+                    ? $m[1].(isset($m[2]) && $m[2] !== '' ? ' '.str_replace('.', ':', $m[2]) : '')
+                    : trim($m[$grup]);
+                $valoare = match ($transf) {
+                    'suma' => ($n = Format::parse($valoare)) !== null ? number_format($n, 2, '.', '') : null,
+                    'intreg' => ($n = Format::parse($valoare)) !== null ? (string) (int) round($n) : null,
+                    'ucfirst' => mb_strtoupper(mb_substr(mb_strtolower($valoare), 0, 1)).mb_substr(mb_strtolower($valoare), 1),
+                    'lege' => 'Legea nr. '.$valoare.'/2016',
+                    'trim' => trim($valoare, " \t.,;:–-\"„”"),
+                    default => $valoare,
+                };
+                if ($valoare === null || $valoare === '') {
+                    continue;
+                }
+
+                return [
+                    'value' => $valoare,
+                    'doc' => $f->nume_original,
+                    'page' => $i + 1,
+                    'quote' => mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $m[0])), 0, 200, '…'),
+                ];
+            }
+        }
+
+        return null;
+    }
+}
