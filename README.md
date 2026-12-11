@@ -39,8 +39,17 @@ php artisan ofertare:utilizator nume@starsecurity.ro "Nume Prenume"   # conturi 
 php artisan queue:work --timeout=900
 ```
 
-Contul inițial: `ofertare@starsecurity.ro`, cu parola din `OFERTARE_ADMIN_PASSWORD`.
-Înregistrarea publică e dezactivată.
+## Autentificare
+
+Toată aplicația e în spatele login-ului (email + parolă); fără cont nu se vede nicio pagină.
+
+- Contul inițial: `OFERTARE_ADMIN_EMAIL` și `OFERTARE_ADMIN_PASSWORD` din `.env` (minim 12 caractere).
+  Dacă parola lipsește, `php artisan db:seed` generează una aleatorie și o afișează o singură dată.
+  Codul e public, deci **nu există parolă implicită**.
+- Conturi noi: `php artisan ofertare:utilizator email@firma.ro "Nume Prenume"` (parola se cere interactiv).
+- Înregistrarea publică e dezactivată. Parola se schimbă din Setări → Parolă; resetarea prin email
+  funcționează după configurarea `MAIL_*` în `.env`.
+- După 5 încercări greșite, autentificarea se blochează temporar.
 
 ## Demo fără cheie API
 
