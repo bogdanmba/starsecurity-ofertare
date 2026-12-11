@@ -9,8 +9,7 @@ rem pentru ca la Herd php poate fi un fisier .bat.
 if exist "%USERPROFILE%\.config\herd\bin" set "PATH=%USERPROFILE%\.config\herd\bin;%PATH%"
 
 where php >nul 2>nul || (echo PHP nu a fost gasit. Deschide o data aplicatia Herd ^(sau instaleaz-o de pe https://herd.laravel.com/windows^), apoi porneste din nou. & pause & exit /b 1)
-call php -r "exit(version_compare(PHP_VERSION, \"8.2.0\", \">=\") ? 0 : 1);" || (echo Ai nevoie de PHP 8.2 sau mai nou. Versiunea curenta: & call php -v & pause & exit /b 1)
-call php -r "foreach ([\"zip\",\"pdo_sqlite\",\"mbstring\",\"fileinfo\",\"xml\"] as $e) if (!extension_loaded($e)) { echo \"Lipseste extensia PHP: $e\n\"; $x=1; } exit($x ?? 0);" || (echo Activeaza extensiile de mai sus in php.ini ^(in Herd: PHP - Extensions^). & pause & exit /b 1)
+call php tools\verifica.php || (pause & exit /b 1)
 
 if not exist vendor\autoload.php (
   where composer >nul 2>nul || (echo Composer nu e instalat ^(vine cu Laravel Herd^). & pause & exit /b 1)
