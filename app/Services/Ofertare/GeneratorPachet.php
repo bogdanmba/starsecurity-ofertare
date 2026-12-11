@@ -55,9 +55,15 @@ class GeneratorPachet
             $iesiri[] = $nume;
         }
 
-        // 2. PDF-uri (LibreOffice), aceeași ordine.
-        foreach ($iesiri as $nume) {
-            $this->text->inPdf("$lucru/docx/$nume.docx", "$lucru/pdf");
+        // 2. PDF-uri (LibreOffice), aceeași ordine. Fără LibreOffice, pachetul conține doar DOCX.
+        $cuPdf = Binare::exista('soffice');
+        if ($cuPdf) {
+            foreach ($iesiri as $nume) {
+                $this->text->inPdf("$lucru/docx/$nume.docx", "$lucru/pdf");
+            }
+        } else {
+            $verificari[] = ['cod' => 'pdf', 'nivel' => 'avertisment', 'titlu' => 'PDF-urile nu au fost generate',
+                'detaliu' => 'LibreOffice nu e instalat pe acest calculator; pachetul conține doar DOCX (instalează LibreOffice și setează OFERTARE_SOFFICE în .env).'];
         }
 
         // 3. ZIP: DOCX editabile + PDF-uri gata de semnat + fișa de verificări.
@@ -72,7 +78,9 @@ class GeneratorPachet
         }
         foreach ($iesiri as $nume) {
             $zip->addFile("$lucru/docx/$nume.docx", "DOCX_editabile/$nume.docx");
-            $zip->addFile("$lucru/pdf/$nume.pdf", "PDF_de_semnat/$nume.pdf");
+            if ($cuPdf) {
+                $zip->addFile("$lucru/pdf/$nume.pdf", "PDF_de_semnat/$nume.pdf");
+            }
         }
         $zip->addFromString('verificari.txt', $this->raportText($t, $verificari));
         $zip->close();

@@ -20,6 +20,16 @@ Stack: Laravel 12 + Vue 3 (Inertia), PostgreSQL, cozi Laravel, Claude API, PhpWo
 
 Fluxul de aprobare cu roluri, emailul și WhatsApp sunt în etapa 2.
 
+## Pornire rapidă pe Windows (pentru verificare)
+
+1. Instalează [Laravel Herd](https://herd.laravel.com/windows) (gratuit; aduce PHP, Composer și Node).
+   Opțional: [LibreOffice](https://www.libreoffice.org/download/), ca pachetul să conțină și PDF-uri.
+2. Dublu-click pe `porneste.bat`. Prima dată instalează dependențele (câteva minute), creează baza de date
+   SQLite și afișează **o singură dată** parola contului `ofertare@starsecurity.ro`.
+3. Se deschide http://127.0.0.1:8000. Închide fereastra neagră ca să oprești aplicația.
+
+Local, extragerea merge prin reguli (fără cheie API); fără LibreOffice, pachetul conține doar DOCX.
+
 ## Cerințe server
 
 - PHP 8.2+ (extensii: pgsql, zip, xml, mbstring, intl), Composer, Node 20+

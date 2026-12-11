@@ -3,7 +3,9 @@
 namespace App\Services\Ofertare;
 
 use Illuminate\Support\Facades\Process;
+use PhpOffice\PhpWord\IOFactory;
 use RuntimeException;
+use Smalot\PdfParser\Parser;
 
 /**
  * Scoate textul din documentația licitației, pagină cu pagină (separator \f),
@@ -23,7 +25,13 @@ class ExtractorText
             throw new RuntimeException("Format neacceptat: .$ext");
         }
 
+        if ($ext !== 'pdf' && ! Binare::exista('soffice')) {
+            return $this->textOfficeFaraLibreOffice($path);
+        }
         $pdf = $ext === 'pdf' ? $path : $this->inPdf($path);
+        if (! Binare::exista('pdftotext', '-v')) {
+            return $this->textPdfInPhp($pdf);
+        }
         $out = tempnam(sys_get_temp_dir(), 'txt');
         $r = Process::timeout(120)->run([config('ofertare.pdftotext'), '-layout', '-enc', 'UTF-8', $pdf, $out]);
         if (! $r->successful()) {
@@ -40,13 +48,73 @@ class ExtractorText
         return ['text' => $text, 'pagini' => $pagini, 'scanat' => $scanat, 'pdf' => $pdf];
     }
 
+    /** Fără pdftotext (ex. Windows): text pe pagini cu smalot/pdfparser. */
+    private function textPdfInPhp(string $pdf): array
+    {
+        $pagini = [];
+        try {
+            foreach ((new Parser)->parseFile($pdf)->getPages() as $p) {
+                $pagini[] = $p->getText();
+            }
+        } catch (\Throwable) {
+            $pagini = [''];
+        }
+        $text = implode("\f", $pagini ?: ['']);
+        $caractere = mb_strlen(preg_replace('/\s+/u', '', $text));
+
+        return ['text' => $text, 'pagini' => max(1, count($pagini)), 'scanat' => $caractere < 40 * max(1, count($pagini)), 'pdf' => $pdf];
+    }
+
+    /** Fără LibreOffice: textul DOCX citit cu PhpWord, ca o singură „pagină”. */
+    private function textOfficeFaraLibreOffice(string $path): array
+    {
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $text = '';
+        if (in_array($ext, ['docx', 'odt', 'rtf'], true)) {
+            $tip = ['docx' => 'Word2007', 'odt' => 'ODText', 'rtf' => 'RTF'][$ext];
+            $doc = IOFactory::load($path, $tip);
+            $linii = [];
+            $colecteaza = function ($el) use (&$colecteaza, &$linii) {
+                if (method_exists($el, 'getText') && is_string($el->getText())) {
+                    $linii[] = $el->getText();
+                } elseif (method_exists($el, 'getElements')) {
+                    $t = [];
+                    foreach ($el->getElements() as $c) {
+                        if (method_exists($c, 'getText') && is_string($c->getText())) {
+                            $t[] = $c->getText();
+                        } else {
+                            $colecteaza($c);
+                        }
+                    }
+                    if ($t) {
+                        $linii[] = implode('', $t);
+                    }
+                } elseif (method_exists($el, 'getRows')) {
+                    foreach ($el->getRows() as $r) {
+                        foreach ($r->getCells() as $c) {
+                            $colecteaza($c);
+                        }
+                    }
+                }
+            };
+            foreach ($doc->getSections() as $s) {
+                foreach ($s->getElements() as $el) {
+                    $colecteaza($el);
+                }
+            }
+            $text = implode("\n", $linii);
+        }
+
+        return ['text' => $text, 'pagini' => 1, 'scanat' => mb_strlen(trim($text)) < 40, 'pdf' => $path];
+    }
+
     /** Convertește un document Office în PDF; întoarce calea PDF-ului. */
     public function inPdf(string $path, ?string $outDir = null): string
     {
         $outDir ??= sys_get_temp_dir().'/ofertare-pdf-'.bin2hex(random_bytes(4));
         @mkdir($outDir, 0775, true);
         // Profil LibreOffice separat, ca procesele paralele din coadă să nu se blocheze reciproc.
-        $profile = 'file://'.sys_get_temp_dir().'/lo-profile-'.getmypid();
+        $profile = Binare::uriFisier(sys_get_temp_dir().'/lo-profile-'.getmypid());
         $r = Process::timeout(180)->run([
             config('ofertare.soffice'), '-env:UserInstallation='.$profile, '--headless',
             '--convert-to', 'pdf', '--outdir', $outDir, $path,
