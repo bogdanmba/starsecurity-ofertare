@@ -26,5 +26,10 @@ call php tools\setup-local.php || (pause & exit /b 1)
 echo.
 echo Aplicatia porneste la http://127.0.0.1:8000  (inchide fereastra ca s-o opresti)
 start "" http://127.0.0.1:8000
-call php artisan serve --host=127.0.0.1 --port=8000
+rem Serverul PHP pornit direct (nu prin "artisan serve"): pe Windows procesul copil
+rem pornit de artisan nu reusea sa incarce modulul curl. Mediul complet se mosteneste.
+set PHP_CLI_SERVER_WORKERS=
+cd public
+call php -S 127.0.0.1:8000 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php
+cd ..
 pause
