@@ -22,9 +22,15 @@ $env = file_get_contents('.env');
 
 function seteaza(string &$env, string $cheie, string $valoare): void
 {
-    $linie = $cheie.'='.(preg_match('/[\s#"]/', $valoare) ? '"'.addcslashes($valoare, '"\\').'"' : $valoare);
-    if (preg_match('/^#?\s*'.preg_quote($cheie, '/').'=.*$/m', $env)) {
-        $env = preg_replace('/^#?\s*'.preg_quote($cheie, '/').'=.*$/m', str_replace('$', '\$', $linie), $env, 1);
+    // Căile Windows au „\” și spații: în .env le punem între ghilimele simple, unde „\” rămâne literal.
+    if (preg_match('/[\s#"\\\\]/', $valoare)) {
+        $valoare = "'".str_replace("'", '', $valoare)."'";
+    }
+    $linie = $cheie.'='.$valoare;
+    $re = '/^#?\s*'.preg_quote($cheie, '/').'=.*$/m';
+    if (preg_match($re, $env)) {
+        // callback, ca „\” și „$” din valoare să nu fie interpretate de preg_replace
+        $env = preg_replace_callback($re, fn () => $linie, $env, 1);
     } else {
         $env .= PHP_EOL.$linie;
     }
@@ -64,16 +70,25 @@ seteaza($env, 'OFERTARE_PDFTOTEXT', $pdftotext);
 file_put_contents('.env', $env);
 
 if (! preg_match('/^APP_KEY=base64:/m', $env)) {
-    passthru(PHP_BINARY.' artisan key:generate --force');
+    passthru(PHP_BINARY.' artisan key:generate --force', $cod);
+    if ($cod !== 0) {
+        exit(1);
+    }
 }
 
 $db = 'database'.DIRECTORY_SEPARATOR.'database.sqlite';
-$nou = ! is_file($db);
-if ($nou) {
+if (! is_file($db)) {
     touch($db);
 }
-passthru(PHP_BINARY.' artisan config:clear');
-passthru(PHP_BINARY.' artisan migrate --force');
+passthru(PHP_BINARY.' artisan config:clear', $cod);
+passthru(PHP_BINARY.' artisan migrate --force', $cod);
+if ($cod !== 0) {
+    linie('Migrarea bazei de date a eșuat (vezi mesajul de mai sus).');
+    exit(1);
+}
+// Contul inițial se creează doar dacă baza nu are încă utilizatori (și după o pornire eșuată).
+$pdo = new PDO('sqlite:'.realpath($db));
+$nou = (int) $pdo->query('select count(*) from users')->fetchColumn() === 0;
 if ($nou) {
     linie('');
     linie('=== Contul de autentificare (notează parola, apare o singură dată) ===');
