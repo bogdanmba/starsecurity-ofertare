@@ -58,9 +58,7 @@ class GeneratorPachet
         // 2. PDF-uri (LibreOffice), aceeași ordine. Fără LibreOffice, pachetul conține doar DOCX.
         $cuPdf = Binare::exista('soffice');
         if ($cuPdf) {
-            foreach ($iesiri as $nume) {
-                $this->text->inPdf("$lucru/docx/$nume.docx", "$lucru/pdf");
-            }
+            $this->text->toateInPdf(array_map(fn ($n) => "$lucru/docx/$n.docx", $iesiri), "$lucru/pdf");
         } else {
             $verificari[] = ['cod' => 'pdf', 'nivel' => 'avertisment', 'titlu' => 'PDF-urile nu au fost generate',
                 'detaliu' => 'LibreOffice nu e instalat pe acest calculator; pachetul conține doar DOCX (instalează LibreOffice și setează OFERTARE_SOFFICE în .env).'];

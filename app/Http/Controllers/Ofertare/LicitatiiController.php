@@ -71,6 +71,11 @@ class LicitatiiController extends Controller
 
     public function show(Tender $licitatie, ValoriSablon $valori, CalculatorPret $calc): Response
     {
+        // O operație rămasă „în lucru” de peste 15 minute s-a întrerupt (ex. serverul a fost oprit).
+        if ($licitatie->etapa_lucru && $licitatie->updated_at->lt(now()->subMinutes(15))) {
+            $licitatie->update(['etapa_lucru' => null, 'status' => $licitatie->status === 'extragere' ? 'ciorna' : $licitatie->status,
+                'eroare' => 'Operația anterioară s-a întrerupt. Pornește-o din nou.']);
+        }
         $t = $licitatie->load('files', 'templateSet.files');
         $c = $t->fisa ? $valori->cifre($t) : null;
 

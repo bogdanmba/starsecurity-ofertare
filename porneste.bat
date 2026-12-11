@@ -30,6 +30,6 @@ rem Serverul PHP pornit direct (nu prin "artisan serve"): pe Windows procesul co
 rem pornit de artisan nu reusea sa incarce modulul curl. Mediul complet se mosteneste.
 set PHP_CLI_SERVER_WORKERS=
 cd public
-call php -S 127.0.0.1:8000 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php
+call php -d max_execution_time=0 -S 127.0.0.1:8000 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php
 cd ..
 pause

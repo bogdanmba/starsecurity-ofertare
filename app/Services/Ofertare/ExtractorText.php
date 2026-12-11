@@ -108,6 +108,22 @@ class ExtractorText
         return ['text' => $text, 'pagini' => 1, 'scanat' => mb_strlen(trim($text)) < 40, 'pdf' => $path];
     }
 
+    /** Convertește mai multe documente într-o singură pornire LibreOffice (mult mai rapid pe Windows). */
+    public function toateInPdf(array $cai, string $outDir): void
+    {
+        @mkdir($outDir, 0775, true);
+        $profile = Binare::uriFisier(sys_get_temp_dir().'/lo-profile-'.getmypid());
+        $r = Process::timeout(600)->run(array_merge(
+            [config('ofertare.soffice'), '-env:UserInstallation='.$profile, '--headless', '--convert-to', 'pdf', '--outdir', $outDir],
+            $cai,
+        ));
+        foreach ($cai as $c) {
+            if (! is_file($outDir.'/'.pathinfo($c, PATHINFO_FILENAME).'.pdf')) {
+                throw new RuntimeException('Conversia în PDF a eșuat pentru '.basename($c).': '.$r->errorOutput());
+            }
+        }
+    }
+
     /** Convertește un document Office în PDF; întoarce calea PDF-ului. */
     public function inPdf(string $path, ?string $outDir = null): string
     {

@@ -177,7 +177,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                         <Plus class="size-4" /> Adaugă documente (ex. clarificări)
                         <input type="file" multiple class="sr-only" accept=".pdf,.doc,.docx,.odt,.rtf,.zip" @change="adaugaFisiere" />
                     </label>
-                    <Button variant="outline" :disabled="!!L.etapa_lucru" @click="reextrage"><RefreshCw class="size-4" /> Extrage din nou cu AI</Button>
+                    <Button variant="outline" :disabled="!!L.etapa_lucru" @click="reextrage"><RefreshCw class="size-4" /> Extrage din nou</Button>
                 </div>
                 <p class="text-xs text-muted-foreground">„Extrage din nou” înlocuiește fișa și textele redactate cu o variantă nouă; modificările tale manuale se pierd.</p>
                 <div v-if="L.continut?.observatii?.length" class="rounded-xl border p-4 text-sm">

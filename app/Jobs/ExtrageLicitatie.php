@@ -24,6 +24,7 @@ class ExtrageLicitatie implements ShouldQueue
 
     public function handle(ExtractorText $text, ExtractorAI $ai, ExtractorReguli $reguli): void
     {
+        @set_time_limit(0); // local rulează sincron, în cererea web; LibreOffice poate dura
         $t = $this->tender;
         $disk = Storage::disk(config('ofertare.storage_disk'));
 

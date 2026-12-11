@@ -19,6 +19,11 @@ class Binare
         if (array_key_exists($cmd, self::$cache)) {
             return self::$cache[$cmd];
         }
+        // O cale completă (ex. C:\Program Files\LibreOffice\program\soffice.exe) se verifică pe disc:
+        // pe Windows, „soffice --version” poate porni LibreOffice și bloca cererea.
+        if (str_contains($cmd, '/') || str_contains($cmd, '\\')) {
+            return self::$cache[$cmd] = is_file($cmd);
+        }
         try {
             $ok = Process::timeout(60)->run([$cmd, $argVersiune])->successful();
         } catch (\Throwable) {
