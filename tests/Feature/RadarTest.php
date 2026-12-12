@@ -168,15 +168,41 @@ describe('interfața', function () {
         $this->get(route('radar.index'))->assertInertia(fn ($p) => $p->has('licitatii', 3));
     });
 
-    it('sortează după valoarea estimată, cu anunțurile fără valoare la final', function () {
+    it('sortează după oricare coloană, cu valorile lipsă la final', function () {
         RadarLicitatie::where('status', 'noua')->first()->replicate()->fill(['cod_extern' => 'fara-valoare', 'valoare_estimata' => null])->save();
 
-        $this->get(route('radar.index', ['sortare' => 'valoare_desc']))->assertInertia(fn ($p) => $p
-            ->where('filtre.sortare', 'valoare_desc')
+        $this->get(route('radar.index', ['sortare' => 'valoare', 'dir' => 'desc']))->assertInertia(fn ($p) => $p
+            ->where('filtre.sortare', 'valoare')->where('filtre.dir', 'desc')
             ->where('licitatii.0.valoare', 314484)->where('licitatii.1.valoare', 139635)->where('licitatii.2.valoare', null));
-        $this->get(route('radar.index', ['sortare' => 'valoare_asc']))->assertInertia(fn ($p) => $p
+        $this->get(route('radar.index', ['sortare' => 'valoare']))->assertInertia(fn ($p) => $p
             ->where('licitatii.0.valoare', 139635)->where('licitatii.1.valoare', 314484)->where('licitatii.2.valoare', null));
-        $this->get(route('radar.index', ['sortare' => 'altceva']))->assertInertia(fn ($p) => $p->where('filtre.sortare', null));
+        $this->get(route('radar.index', ['sortare' => 'titlu']))->assertInertia(fn ($p) => $p
+            ->where('licitatii.0.titlu', 'Achizitie servicii d...')->where('licitatii.2.titlu', 'Servicii de paza, pr...'));
+        $this->get(route('radar.index', ['sortare' => 'judet', 'dir' => 'desc']))->assertInertia(fn ($p) => $p->where('licitatii.0.localizare', 'Gorj'));
+        $this->get(route('radar.index', ['sortare' => 'documente', 'dir' => 'desc']))->assertInertia(fn ($p) => $p->has('licitatii.0.documente', 4));
+        $this->get(route('radar.index', ['sortare' => 'procedura']))->assertInertia(fn ($p) => $p->where('licitatii.0.tip_procedura', 'Achizitie directa'));
+        $this->get(route('radar.index', ['sortare' => 'altceva']))->assertInertia(fn ($p) => $p->where('filtre.sortare', 'termen'));
+    });
+
+    it('filtrează pe fiecare coloană din antet', function () {
+        $this->get(route('radar.index'))->assertInertia(fn ($p) => $p->has('licitatii', 2)
+            ->where('optiuni.judete', ['Braila', 'Gorj'])->where('optiuni.proceduri', ['Achizitie directa', 'Cerere de oferta']));
+
+        $nr = fn (array $q) => count($this->get(route('radar.index', $q))->viewData('page')['props']['licitatii']);
+        expect($nr(['judete' => ['Gorj']]))->toBe(1)
+            ->and($nr(['judete' => ['Gorj', 'Braila']]))->toBe(2)
+            ->and($nr(['proceduri' => ['Achizitie directa']]))->toBe(1)
+            ->and($nr(['titlu' => 'PAZA']))->toBe(1)
+            ->and($nr(['titlu' => 'paza', 'judete' => ['Braila']]))->toBe(0)
+            ->and($nr(['termen_de' => '2026-12-15', 'termen_pana' => '2026-12-15']))->toBe(2)
+            ->and($nr(['termen_pana' => '2026-12-14']))->toBe(0)
+            ->and($nr(['publicat_de' => '2026-12-10']))->toBe(2)
+            ->and($nr(['publicat_de' => '2026-12-11']))->toBe(0)
+            ->and($nr(['documente' => 'cu']))->toBe(2)
+            ->and($nr(['documente' => 'fara']))->toBe(0)
+            ->and($nr(['termen_de' => 'nu-e-data']))->toBe(2);
+
+        $this->get(route('radar.index', ['judete' => ['Gorj']]))->assertInertia(fn ($p) => $p->where('total_vedere', 2)->where('filtre.judete', ['Gorj']));
     });
 
     it('„Verifică acum” pune verificarea în coadă', function () {

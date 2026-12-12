@@ -1,24 +1,12 @@
 <script setup lang="ts">
+import AntetColoana from '@/components/radar/AntetColoana.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import {
-    ArrowDown,
-    ArrowUp,
-    ArrowUpDown,
-    BellRing,
-    ExternalLink,
-    EyeOff,
-    FileText,
-    Filter,
-    LoaderCircle,
-    RefreshCw,
-    Star,
-    Undo2,
-} from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { BellRing, ExternalLink, EyeOff, FileText, LoaderCircle, RefreshCw, Star, Undo2, X } from 'lucide-vue-next';
+import { computed, reactive, ref } from 'vue';
 
 interface Rand {
     id: number;
@@ -41,6 +29,21 @@ interface Rand {
     tender_id: number | null;
     gasita: string | null;
 }
+interface Filtre {
+    termen_de: string | null;
+    termen_pana: string | null;
+    titlu: string | null;
+    judete: string[];
+    valoare_min: number | null;
+    valoare_max: number | null;
+    fara_valoare: boolean;
+    proceduri: string[];
+    documente: 'cu' | 'fara' | null;
+    publicat_de: string | null;
+    publicat_pana: string | null;
+    sortare: string;
+    dir: 'asc' | 'desc';
+}
 interface Verificare {
     cand: string;
     in_curs: boolean;
@@ -55,14 +58,9 @@ const props = defineProps<{
     licitatii: Rand[];
     vedere: string;
     vederi: Record<string, string>;
-    filtre: {
-        domeniu: string | null;
-        cauta: string | null;
-        valoare_min: number | null;
-        valoare_max: number | null;
-        fara_valoare: boolean;
-        sortare: 'valoare_asc' | 'valoare_desc' | null;
-    };
+    filtre: Filtre & { domeniu: string | null; cauta: string | null };
+    optiuni: { judete: string[]; proceduri: string[] };
+    total_vedere: number;
     domenii: string[];
     numar_noi: number;
     ultima_verificare: Verificare | null;
@@ -73,29 +71,71 @@ const page = usePage<{ flash: { success?: string } }>();
 
 const cauta = ref(props.filtre.cauta ?? '');
 const domeniu = ref(props.filtre.domeniu ?? '');
-const valoareMin = ref<number | ''>(props.filtre.valoare_min ?? '');
-const valoareMax = ref<number | ''>(props.filtre.valoare_max ?? '');
-const faraValoare = ref(props.filtre.fara_valoare);
-const areFiltruValoare = () => valoareMin.value !== '' || valoareMax.value !== '';
-const filtruValoareActiv = computed(() => props.filtre.valoare_min !== null || props.filtre.valoare_max !== null);
-const panouValoare = ref(false);
-const sortare = ref(props.filtre.sortare);
-function stergeValoare() {
-    valoareMin.value = '';
-    valoareMax.value = '';
-    faraValoare.value = true;
-    panouValoare.value = false;
+
+// Filtrele din antetul tabelului: se editează în panou și se trimit la „Aplică”.
+const f = reactive<Filtre>({
+    termen_de: props.filtre.termen_de,
+    termen_pana: props.filtre.termen_pana,
+    titlu: props.filtre.titlu,
+    judete: [...props.filtre.judete],
+    valoare_min: props.filtre.valoare_min,
+    valoare_max: props.filtre.valoare_max,
+    fara_valoare: props.filtre.fara_valoare,
+    proceduri: [...props.filtre.proceduri],
+    documente: props.filtre.documente,
+    publicat_de: props.filtre.publicat_de,
+    publicat_pana: props.filtre.publicat_pana,
+    sortare: props.filtre.sortare,
+    dir: props.filtre.dir,
+});
+const CAMPURI: Record<string, (keyof Filtre)[]> = {
+    termen: ['termen_de', 'termen_pana'],
+    titlu: ['titlu'],
+    judet: ['judete'],
+    valoare: ['valoare_min', 'valoare_max', 'fara_valoare'],
+    procedura: ['proceduri'],
+    documente: ['documente'],
+    publicat: ['publicat_de', 'publicat_pana'],
+};
+const filtruActiv = computed<Record<string, boolean>>(() => {
+    const pf = props.filtre;
+    return {
+        termen: !!(pf.termen_de || pf.termen_pana),
+        titlu: !!pf.titlu,
+        judet: pf.judete.length > 0,
+        valoare: pf.valoare_min !== null || pf.valoare_max !== null,
+        procedura: pf.proceduri.length > 0,
+        documente: pf.documente !== null,
+        publicat: !!(pf.publicat_de || pf.publicat_pana),
+    };
+});
+const filtreActive = computed(() => Object.values(filtruActiv.value).filter(Boolean).length);
+const deschis = ref<string | null>(null);
+
+function sorteaza(camp: string) {
+    f.dir = f.sortare === camp && f.dir === 'asc' ? 'desc' : 'asc';
+    f.sortare = camp;
     filtreaza();
 }
-function aplicaValoare() {
-    panouValoare.value = false;
+function aplica() {
+    deschis.value = null;
     filtreaza();
 }
-// un clic: descrescător (cele mai mari întâi), al doilea: crescător, al treilea: înapoi la ordinea după termen
-function schimbaSortarea() {
-    sortare.value = sortare.value === null ? 'valoare_desc' : sortare.value === 'valoare_desc' ? 'valoare_asc' : null;
-    filtreaza();
+function goleste(camp: string) {
+    for (const k of CAMPURI[camp]) {
+        const v = f[k];
+        (f as Record<string, unknown>)[k] = Array.isArray(v) ? [] : k === 'fara_valoare' ? true : null;
+    }
 }
+function sterge(camp: string) {
+    goleste(camp);
+    aplica();
+}
+function stergeToate() {
+    Object.keys(CAMPURI).forEach(goleste);
+    aplica();
+}
+const gol = (v: unknown) => v === null || v === '' || (Array.isArray(v) && !v.length);
 const verificaInCurs = ref(false);
 
 function filtreaza(vedere = props.vedere) {
@@ -105,10 +145,19 @@ function filtreaza(vedere = props.vedere) {
             vedere,
             domeniu: domeniu.value || undefined,
             cauta: cauta.value || undefined,
-            valoare_min: valoareMin.value === '' ? undefined : valoareMin.value,
-            valoare_max: valoareMax.value === '' ? undefined : valoareMax.value,
-            fara_valoare: areFiltruValoare() && !faraValoare.value ? 0 : undefined,
-            sortare: sortare.value ?? undefined,
+            termen_de: f.termen_de || undefined,
+            termen_pana: f.termen_pana || undefined,
+            titlu: f.titlu || undefined,
+            judete: f.judete.length ? f.judete : undefined,
+            valoare_min: gol(f.valoare_min) ? undefined : f.valoare_min,
+            valoare_max: gol(f.valoare_max) ? undefined : f.valoare_max,
+            fara_valoare: (!gol(f.valoare_min) || !gol(f.valoare_max)) && !f.fara_valoare ? 0 : undefined,
+            proceduri: f.proceduri.length ? f.proceduri : undefined,
+            documente: f.documente || undefined,
+            publicat_de: f.publicat_de || undefined,
+            publicat_pana: f.publicat_pana || undefined,
+            sortare: f.sortare === 'termen' && f.dir === 'asc' ? undefined : f.sortare,
+            dir: f.dir === 'desc' ? 'desc' : undefined,
         },
         { preserveState: true, preserveScroll: true },
     );
@@ -207,74 +256,149 @@ const zileText = (r: Rand) =>
                 </form>
             </div>
 
-            <div v-if="!licitatii.length && !filtruValoareActiv" class="rounded-xl border p-8 text-center text-muted-foreground">
-                Nicio licitație în această listă.
+            <div v-if="filtreActive" class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                {{ licitatii.length }} din {{ total_vedere }} licitații, cu {{ filtreActive === 1 ? 'un filtru' : `${filtreActive} filtre` }} pe
+                coloane.
+                <button type="button" class="inline-flex items-center gap-1 underline" @click="stergeToate">
+                    <X class="size-3" /> Șterge toate filtrele
+                </button>
             </div>
 
-            <div v-else class="rounded-xl border" :class="panouValoare ? 'overflow-visible' : 'overflow-x-auto'">
+            <div v-if="!total_vedere" class="rounded-xl border p-8 text-center text-muted-foreground">Nicio licitație în această listă.</div>
+
+            <div v-else class="rounded-xl border" :class="deschis ? 'overflow-visible' : 'overflow-x-auto'">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-left">
                         <tr>
-                            <th class="p-3">Termen limită</th>
-                            <th class="p-3">Obiect</th>
-                            <th class="p-3">Județ</th>
-                            <th class="relative p-3 text-right">
-                                <div class="flex items-center justify-end gap-1">
-                                    <button
-                                        type="button"
-                                        class="inline-flex items-center gap-1 rounded px-1 hover:bg-muted"
-                                        :title="
-                                            sortare === 'valoare_desc'
-                                                ? 'Sortat descrescător – clic pentru crescător'
-                                                : sortare === 'valoare_asc'
-                                                  ? 'Sortat crescător – clic pentru ordinea după termen'
-                                                  : 'Sortează după valoare'
-                                        "
-                                        @click="schimbaSortarea"
+                            <AntetColoana
+                                titlu="Termen limită"
+                                camp="termen"
+                                :sortare="f.sortare"
+                                :dir="f.dir"
+                                :deschis="deschis === 'termen'"
+                                :activ="filtruActiv.termen"
+                                @sorteaza="sorteaza"
+                                @comuta="deschis = $event"
+                                @aplica="aplica"
+                                @sterge="sterge('termen')"
+                            >
+                                <span class="text-xs text-muted-foreground">Termenul limită între</span>
+                                <Input v-model="f.termen_de" type="date" />
+                                <Input v-model="f.termen_pana" type="date" />
+                            </AntetColoana>
+                            <AntetColoana
+                                titlu="Obiect"
+                                camp="titlu"
+                                :sortare="f.sortare"
+                                :dir="f.dir"
+                                :deschis="deschis === 'titlu'"
+                                :activ="filtruActiv.titlu"
+                                @sorteaza="sorteaza"
+                                @comuta="deschis = $event"
+                                @aplica="aplica"
+                                @sterge="sterge('titlu')"
+                            >
+                                <span class="text-xs text-muted-foreground">Titlul conține</span>
+                                <Input v-model="f.titlu" placeholder="ex. paza, monitorizare" />
+                            </AntetColoana>
+                            <AntetColoana
+                                titlu="Județ"
+                                camp="judet"
+                                :sortare="f.sortare"
+                                :dir="f.dir"
+                                :deschis="deschis === 'judet'"
+                                :activ="filtruActiv.judet"
+                                @sorteaza="sorteaza"
+                                @comuta="deschis = $event"
+                                @aplica="aplica"
+                                @sterge="sterge('judet')"
+                            >
+                                <span class="text-xs text-muted-foreground">Județe</span>
+                                <div class="flex max-h-56 flex-col gap-1 overflow-y-auto">
+                                    <label v-for="j in optiuni.judete" :key="j" class="flex items-center gap-2"
+                                        ><input v-model="f.judete" type="checkbox" :value="j" /> {{ j }}</label
                                     >
-                                        Valoare estimată
-                                        <ArrowDown v-if="sortare === 'valoare_desc'" class="size-4 text-primary" />
-                                        <ArrowUp v-else-if="sortare === 'valoare_asc'" class="size-4 text-primary" />
-                                        <ArrowUpDown v-else class="size-4 text-muted-foreground" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="rounded p-1 hover:bg-muted"
-                                        :class="filtruValoareActiv ? 'text-primary' : 'text-muted-foreground'"
-                                        title="Filtrează după valoare"
-                                        @click="panouValoare = !panouValoare"
-                                    >
-                                        <Filter class="size-4" :class="{ 'fill-current': filtruValoareActiv }" />
-                                    </button>
+                                    <span v-if="!optiuni.judete.length" class="text-muted-foreground">—</span>
                                 </div>
-                                <form
-                                    v-if="panouValoare"
-                                    class="absolute right-0 top-full z-20 mt-1 flex w-64 flex-col gap-2 rounded-lg border bg-background p-3 text-left font-normal shadow-lg"
-                                    @submit.prevent="aplicaValoare"
+                            </AntetColoana>
+                            <AntetColoana
+                                titlu="Valoare estimată"
+                                camp="valoare"
+                                :sortare="f.sortare"
+                                :dir="f.dir"
+                                :deschis="deschis === 'valoare'"
+                                :activ="filtruActiv.valoare"
+                                @sorteaza="sorteaza"
+                                @comuta="deschis = $event"
+                                @aplica="aplica"
+                                @sterge="sterge('valoare')"
+                                dreapta
+                            >
+                                <span class="text-xs text-muted-foreground">Valoare estimată (lei)</span>
+                                <Input v-model.number="f.valoare_min" type="number" min="0" step="1000" placeholder="de la" />
+                                <Input v-model.number="f.valoare_max" type="number" min="0" step="1000" placeholder="până la" />
+                                <label class="flex items-center gap-2"
+                                    ><input v-model="f.fara_valoare" type="checkbox" /> și cele fără valoare publicată</label
                                 >
-                                    <span class="text-xs text-muted-foreground">Valoare estimată (lei)</span>
-                                    <Input v-model.number="valoareMin" type="number" min="0" step="1000" placeholder="de la" />
-                                    <Input v-model.number="valoareMax" type="number" min="0" step="1000" placeholder="până la" />
-                                    <label class="flex items-center gap-2 text-sm"
-                                        ><input v-model="faraValoare" type="checkbox" /> și cele fără valoare publicată</label
-                                    >
-                                    <div class="flex justify-between">
-                                        <button type="button" class="text-sm text-muted-foreground underline" @click="stergeValoare">
-                                            Șterge filtrul
-                                        </button>
-                                        <Button type="submit" size="sm">Aplică</Button>
-                                    </div>
-                                </form>
-                            </th>
-                            <th class="p-3">Procedură</th>
-                            <th class="p-3">Documentație</th>
-                            <th class="p-3">Publicat</th>
+                            </AntetColoana>
+                            <AntetColoana
+                                titlu="Procedură"
+                                camp="procedura"
+                                :sortare="f.sortare"
+                                :dir="f.dir"
+                                :deschis="deschis === 'procedura'"
+                                :activ="filtruActiv.procedura"
+                                @sorteaza="sorteaza"
+                                @comuta="deschis = $event"
+                                @aplica="aplica"
+                                @sterge="sterge('procedura')"
+                            >
+                                <span class="text-xs text-muted-foreground">Tip procedură</span>
+                                <label v-for="p in optiuni.proceduri" :key="p" class="flex items-center gap-2"
+                                    ><input v-model="f.proceduri" type="checkbox" :value="p" /> {{ p }}</label
+                                >
+                                <span v-if="!optiuni.proceduri.length" class="text-muted-foreground">—</span>
+                            </AntetColoana>
+                            <AntetColoana
+                                titlu="Documentație"
+                                camp="documente"
+                                :sortare="f.sortare"
+                                :dir="f.dir"
+                                :deschis="deschis === 'documente'"
+                                :activ="filtruActiv.documente"
+                                @sorteaza="sorteaza"
+                                @comuta="deschis = $event"
+                                @aplica="aplica"
+                                @sterge="sterge('documente')"
+                            >
+                                <span class="text-xs text-muted-foreground">Documentație</span>
+                                <label class="flex items-center gap-2"><input v-model="f.documente" type="radio" :value="null" /> Toate</label>
+                                <label class="flex items-center gap-2"><input v-model="f.documente" type="radio" value="cu" /> Cu fișiere</label>
+                                <label class="flex items-center gap-2"><input v-model="f.documente" type="radio" value="fara" /> Fără fișiere</label>
+                            </AntetColoana>
+                            <AntetColoana
+                                titlu="Publicat"
+                                camp="publicat"
+                                :sortare="f.sortare"
+                                :dir="f.dir"
+                                :deschis="deschis === 'publicat'"
+                                :activ="filtruActiv.publicat"
+                                @sorteaza="sorteaza"
+                                @comuta="deschis = $event"
+                                @aplica="aplica"
+                                @sterge="sterge('publicat')"
+                                dreapta
+                            >
+                                <span class="text-xs text-muted-foreground">Publicat între</span>
+                                <Input v-model="f.publicat_de" type="date" />
+                                <Input v-model="f.publicat_pana" type="date" />
+                            </AntetColoana>
                             <th class="p-3 text-right">Acțiuni</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="!licitatii.length">
-                            <td colspan="8" class="p-8 text-center text-muted-foreground">Nicio licitație în intervalul de valoare ales.</td>
+                            <td colspan="8" class="p-8 text-center text-muted-foreground">Nicio licitație nu corespunde filtrelor din antet.</td>
                         </tr>
                         <tr
                             v-for="r in licitatii"
