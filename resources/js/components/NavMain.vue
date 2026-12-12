@@ -7,7 +7,8 @@ import type { Component } from 'vue';
 interface NavItem {
     title: string;
     href: string;
-    icon: Component;
+    icon?: Component;
+    badge?: number;
 }
 
 defineProps<{
@@ -27,6 +28,12 @@ const page = usePage<SharedData>();
                     <Link :href="item.href">
                         <component :is="item.icon" />
                         <span>{{ item.title }}</span>
+                        <span
+                            v-if="item.badge"
+                            class="ml-auto rounded-full bg-red-600 px-1.5 text-xs font-semibold leading-5 text-white"
+                            :title="`${item.badge} noi`"
+                            >{{ item.badge }}</span
+                        >
                     </Link>
                 </SidebarMenuButton>
             </SidebarMenuItem>

@@ -38,6 +38,10 @@ class Setari
         'praguri.expira_curand_zile' => ['Pragurile verificărilor', 'Document al firmei „expiră curând” sub', 'zile', 'numar'],
 
         'campuri_critice' => ['Fișa procedurii', 'Câmpuri critice (trebuie confirmate de om)', '', 'lista'],
+
+        'radar.domenii' => ['Radar licitații', 'Domenii urmărite pe licitatiipublice.ro, câte unul pe rând: id-ul și denumirea (ex. „33 Pază și protecție”)', '', 'lista_text'],
+        'radar.cuvinte_excluse' => ['Radar licitații', 'Ignoră automat titlurile care conțin unul din cuvintele (câte unul pe rând)', '', 'lista_text'],
+        'radar.email_alerta' => ['Radar licitații', 'Trimite alerta și pe email la (adrese separate prin virgulă)', '', 'text'],
     ];
 
     /** Aplică setările salvate peste config. Apelat la pornire; tolerant dacă tabelul nu există încă. */
@@ -73,7 +77,7 @@ class Setari
             $v = $valori[$cheie];
             $v = match ($tip) {
                 'numar' => $v === null || $v === '' ? null : (float) $v,
-                'lista' => array_values(array_filter((array) $v)),
+                'lista', 'lista_text' => array_values(array_filter((array) $v)),
                 default => $v === null ? null : (string) $v,
             };
             if ($v === null || $v === data_get($implicite, $cheie)) {

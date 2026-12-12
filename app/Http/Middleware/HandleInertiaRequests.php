@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\RadarLicitatie;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -46,6 +47,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'flash' => ['success' => fn () => $request->session()->get('success')],
+            // Alerta Radarului: licitații noi, încă nevăzute (badge în meniu, banner pe Licitații).
+            'radar_noi' => fn () => $request->user() ? RadarLicitatie::query()->necitite()->count() : 0,
         ]);
     }
 }

@@ -2,8 +2,8 @@
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
-import { Head, Link } from '@inertiajs/vue3';
-import { Plus } from 'lucide-vue-next';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { BellRing, Plus } from 'lucide-vue-next';
 
 interface Licitatie {
     id: number;
@@ -16,6 +16,7 @@ interface Licitatie {
     actualizat: string;
 }
 defineProps<{ licitatii: Licitatie[] }>();
+const page = usePage<{ radar_noi?: number }>();
 
 const culori: Record<string, string> = {
     ciorna: 'bg-gray-100 text-gray-700',
@@ -34,8 +35,22 @@ const culori: Record<string, string> = {
         <div class="flex flex-col gap-4 p-4">
             <div class="flex items-center justify-between">
                 <h1 class="text-xl font-semibold">Licitații</h1>
-                <Button as-child><Link :href="route('licitatii.create')"><Plus class="size-4" /> Licitație nouă</Link></Button>
+                <Button as-child
+                    ><Link :href="route('licitatii.create')"><Plus class="size-4" /> Licitație nouă</Link></Button
+                >
             </div>
+
+            <Link
+                v-if="page.props.radar_noi"
+                :href="route('radar.index')"
+                class="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+                <BellRing class="size-5 shrink-0" />
+                <span
+                    ><b>{{ page.props.radar_noi === 1 ? 'O licitație nouă' : `${page.props.radar_noi} licitații noi` }}</b> pe Radar, în domeniile
+                    urmărite. Vezi lista →</span
+                >
+            </Link>
 
             <div v-if="!licitatii.length" class="rounded-xl border p-8 text-center text-muted-foreground">
                 Nicio licitație încă. Începe cu „Licitație nouă” și încarcă documentația (caiet de sarcini, fișa de date, anunțul, clarificările).
@@ -55,11 +70,15 @@ const culori: Record<string, string> = {
                     </thead>
                     <tbody>
                         <tr v-for="l in licitatii" :key="l.id" class="border-t hover:bg-muted/30">
-                            <td class="p-3 font-medium"><Link :href="route('licitatii.show', l.id)" class="hover:underline">{{ l.titlu }}</Link></td>
+                            <td class="p-3 font-medium">
+                                <Link :href="route('licitatii.show', l.id)" class="hover:underline">{{ l.titlu }}</Link>
+                            </td>
                             <td class="p-3">{{ l.autoritate ?? '—' }}</td>
                             <td class="p-3">{{ l.termen ?? '—' }}</td>
                             <td class="p-3 text-right tabular-nums">{{ lei(l.pret_unitar) }}</td>
-                            <td class="p-3"><span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="culori[l.status]">{{ l.status_eticheta }}</span></td>
+                            <td class="p-3">
+                                <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="culori[l.status]">{{ l.status_eticheta }}</span>
+                            </td>
                             <td class="p-3 text-muted-foreground">{{ l.actualizat }}</td>
                         </tr>
                     </tbody>

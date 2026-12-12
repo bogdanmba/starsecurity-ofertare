@@ -4,6 +4,7 @@ use App\Http\Controllers\Ofertare\AjutorController;
 use App\Http\Controllers\Ofertare\ConfigurareController;
 use App\Http\Controllers\Ofertare\LicitatiiController;
 use App\Http\Controllers\Ofertare\ProfilFirmaController;
+use App\Http\Controllers\Ofertare\RadarController;
 use App\Http\Controllers\Ofertare\SabloaneController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('licitatii/{licitatie}/aproba', [LicitatiiController::class, 'aproba'])->name('licitatii.aproba');
     Route::post('licitatii/{licitatie}/respinge', [LicitatiiController::class, 'respinge'])->name('licitatii.respinge');
     Route::get('licitatii/{licitatie}/pachet', [LicitatiiController::class, 'descarca'])->name('licitatii.descarca');
+
+    // Radar licitații: anunțurile găsite la verificarea zilnică a licitatiipublice.ro
+    Route::get('radar', [RadarController::class, 'index'])->name('radar.index');
+    Route::post('radar/verifica', [RadarController::class, 'verificaAcum'])->name('radar.verifica');
+    Route::put('radar/{licitatie}', [RadarController::class, 'actualizeaza'])->name('radar.update');
+    Route::post('radar/{licitatie}/preia', [RadarController::class, 'preia'])->name('radar.preia');
 
     Route::get('profil-firma', [ProfilFirmaController::class, 'edit'])->name('profil.edit');
     Route::put('profil-firma', [ProfilFirmaController::class, 'update'])->name('profil.update');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\ExtrageLicitatie;
 use App\Jobs\GenereazaPachet;
 use App\Models\CompanyProfile;
+use App\Models\RadarLicitatie;
 use App\Models\TemplateSet;
 use App\Models\Tender;
 use App\Models\TextBlock;
@@ -39,10 +40,15 @@ class LicitatiiController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $r): Response
     {
+        $radar = $r->integer('radar') ? RadarLicitatie::query()->whereNull('tender_id')->find($r->integer('radar')) : null;
+
         return Inertia::render('licitatii/Create', [
             'seturi' => TemplateSet::query()->orderBy('nume')->get(['id', 'nume']),
+            // venit din Radar: titlul și linkul anunțului, ca utilizatorul să descarce documentația
+            'radar' => $radar ? ['id' => $radar->id, 'titlu' => $radar->titlu, 'url' => $radar->url,
+                'localizare' => $radar->localizare, 'documente' => $radar->documente ?? []] : null,
         ]);
     }
 
@@ -50,6 +56,7 @@ class LicitatiiController extends Controller
     {
         $data = $r->validate([
             'titlu' => ['nullable', 'string', 'max:255'],
+            'radar_id' => ['nullable', 'integer', 'exists:radar_licitatii,id'],
             'template_set_id' => ['required', 'exists:template_sets,id'],
             'fisiere' => ['required', 'array', 'min:1'],
             'fisiere.*' => ['file', 'max:51200', 'mimes:pdf,doc,docx,odt,rtf,zip'],
@@ -64,6 +71,10 @@ class LicitatiiController extends Controller
             $t->delete();
 
             return back()->withErrors(['fisiere' => 'Niciun fișier PDF, DOC/DOCX, ODT sau RTF găsit.']);
+        }
+        if (! empty($data['radar_id'])) {
+            RadarLicitatie::query()->whereKey($data['radar_id'])->whereNull('tender_id')
+                ->update(['tender_id' => $t->id, 'status' => 'preluata', 'vazuta_la' => now()]);
         }
         $t->update(['status' => 'extragere', 'etapa_lucru' => 'În coadă…']);
         ExtrageLicitatie::dispatch($t);

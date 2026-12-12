@@ -56,6 +56,21 @@ return [
         'ore_total', 'nr_posturi', 'termen_depunere', 'garantie_participare', 'valabilitate_oferta_zile',
     ],
 
+    // Radar licitații: verificarea zilnică a licitatiipublice.ro pentru licitațiile noi potrivite firmei.
+    'radar' => [
+        'activ' => (bool) env('OFERTARE_RADAR_ACTIV', true),
+        'url' => env('OFERTARE_RADAR_URL', 'https://www.licitatiipublice.ro/licitatiipublice/'),
+        'ora' => env('OFERTARE_RADAR_ORA', '07:00'),         // ora verificării zilnice (ora României)
+        // Domeniile predefinite ale site-ului, ca „id denumire” (id-ul apare în adresă: #SEARCH{idp:33}).
+        'domenii' => ['33 Pază și protecție', '34 Echipamente de securitate'],
+        // Licitațiile al căror titlu conține unul din aceste cuvinte sunt trecute direct la „Ignorate”.
+        'cuvinte_excluse' => ['lucrari', 'lucrarii', 'lucrarilor', 'constructie', 'construire', 'executie', 'executia'],
+        'email_alerta' => env('OFERTARE_RADAR_EMAIL'),        // adrese separate prin virgulă; gol = fără email
+        'pauza_ms' => 1500,                                   // pauză între cereri, ca să nu încărcăm site-ul
+        'max_pagini' => 10,                                   // 50 de anunțuri pe pagină
+        'timeout' => 30,
+    ],
+
     'storage_disk' => env('OFERTARE_DISK', 'local'),
     'soffice' => env('OFERTARE_SOFFICE', 'soffice'),
     'pdftotext' => env('OFERTARE_PDFTOTEXT', 'pdftotext'),

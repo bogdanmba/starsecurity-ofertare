@@ -59,6 +59,13 @@ class ConfigurareController extends Controller
             if ($tip === 'lista') {
                 $valori[$cheie] = array_values(array_intersect((array) $v, array_keys(Campuri::toate())));
             }
+            if ($tip === 'lista_text') {
+                $linii = is_array($v) ? $v : preg_split('/\R/u', (string) $v);
+                $valori[$cheie] = array_slice(array_values(array_filter(array_map(fn ($l) => mb_substr(trim((string) $l), 0, 200), $linii), 'strlen')), 0, 50);
+                if ($cheie === 'radar.domenii' && collect($valori[$cheie])->contains(fn ($l) => ! preg_match('/^\d+/', $l))) {
+                    $erori["valori.$cheie"] = "$eticheta: fiecare rând trebuie să înceapă cu id-ul domeniului (ex. 33).";
+                }
+            }
             if ($tip === 'text' && mb_strlen((string) $v) > 500) {
                 $erori["valori.$cheie"] = "$eticheta: prea lung.";
             }

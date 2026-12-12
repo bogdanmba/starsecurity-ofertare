@@ -96,6 +96,27 @@ Avertismente: garanția de participare, documente lipsă din profil sau care exp
 valabilitate, certificat ONRC mai vechi de 30 de zile, sub 48 de ore până la termen, cerințe din caiet fără
 răspuns vizibil, pasaje de 15+ cuvinte identice cu caietul de sarcini.
 
+## Radar licitații
+
+Meniul **Radar licitații** listează licitațiile active de pe [licitatiipublice.ro](https://www.licitatiipublice.ro/licitatiipublice/)
+din domeniile urmărite (implicit „33 Pază și protecție” și „34 Echipamente de securitate”), cu termenul,
+județul, valoarea estimată, tipul procedurii și fișierele documentației. Licitațiile noi apar cu „Nou”,
+cu un număr roșu în meniu și cu un banner pe pagina Licitații, până când cineva deschide Radarul.
+
+- **Verificarea zilnică** rulează la `OFERTARE_RADAR_ORA` (implicit 07:00, ora României) prin planificatorul Laravel,
+  deci serverul are nevoie de cron: `* * * * * cd /cale/aplicatie && php artisan schedule:run >> /dev/null 2>&1`.
+  Manual: `php artisan radar:verifica` sau butonul „Verifică acum” (merge prin coadă).
+- **Email**: dacă `OFERTARE_RADAR_EMAIL` (sau câmpul din Setări) are adrese, verificarea trimite lista celor noi
+  (cere `MAIL_*` configurat).
+- **Setări → Radar licitații**: domeniile (id-ul din adresa site-ului, `#SEARCH{idp:33}`) și cuvintele care trimit
+  un anunț direct la „Ignorate” (implicit lucrări/construcții, care apar des în „Echipamente de securitate”).
+- **Preia în ofertare** deschide „Licitație nouă” cu titlul completat și linkul anunțului; licitația creată rămâne legată de anunț.
+- Fără cont pe site, titlul e trunchiat și autoritatea contractantă ascunsă. Citirea se face cu pauze între cereri
+  (`ofertare.radar.pauza_ms`) și doar pentru anunțurile noi se deschide fișa. Verificați termenii de utilizare ai
+  licitatiipublice.ro înainte de folosirea în producție; sursa e izolată în `app/Services/Radar/SursaLicitatiiPublice.php`,
+  ca să poată fi înlocuită (ex. cu datele deschise SEAP).
+- `OFERTARE_RADAR_ACTIV=false` oprește verificarea automată.
+
 ## Securitate și date
 
 - IBAN-ul e criptat în baza de date; nu se afișează în formular.
