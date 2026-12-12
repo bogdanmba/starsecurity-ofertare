@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\CompanyProfile;
 use App\Models\TemplateSet;
+use App\Models\TextBlock;
 use App\Services\Ofertare\Sabloane;
 use Illuminate\Database\Seeder;
 
@@ -48,6 +49,8 @@ class OfertareSeeder extends Seeder
             'descriere' => 'Construit din oferta „Servicii de Pază la Depoul CF Pitești” (2026).',
         ]);
 
+        $this->biblioteca();
+
         if ($set->files()->count() === 0) {
             $sabloane = app(Sabloane::class);
             foreach (self::FISIERE as [$fisier, $ordine, $document, $sectiune, $seDepune]) {
@@ -56,6 +59,35 @@ class OfertareSeeder extends Seeder
                     'se_depune' => $seDepune, 'nume_fisier' => $fisier,
                 ]);
             }
+        }
+    }
+
+    /** Textele standard inițiale ale bibliotecii; firma le editează și adaugă altele din Configurare. */
+    private function biblioteca(): void
+    {
+        if (TextBlock::query()->exists()) {
+            return;
+        }
+        $texte = [
+            ['amplasament', 'Obiectiv industrial / depou – schelet', 'Obiectivul {obiectiv_denumire}, aparținând {autoritate}, este situat la [adresa], ocupă o suprafață de aproximativ [suprafața] și este împrejmuit cu [tipul împrejmuirii, înălțimea]. Se învecinează la nord cu [...], la sud cu [...], la est cu [...] și la vest cu [...]. Activitatea principală desfășurată în incintă este [activitatea]. Serviciul de pază acoperă: [clădirile, depozitele, utilajele și bunurile păzite].'],
+            ['amplasament', 'Clădire de birouri – schelet', 'Obiectivul {obiectiv_denumire}, aparținând {autoritate}, este o clădire de birouri cu [număr] niveluri, situată la [adresa], cu acces pentru public prin [intrări] și acces auto prin [poartă/parcare]. Serviciul de pază acoperă controlul accesului, holurile, căile de evacuare, parcarea și bunurile din incintă.'],
+            ['vulnerabilitate', 'Perimetru neîmprejmuit', 'Porțiunile de perimetru fără împrejmuire sau cu împrejmuire deteriorată – risc de acces neautorizat și sustrageri; se includ în itinerarul postului mobil, cu verificări mai dese pe timp de noapte, iar deteriorările se raportează beneficiarului.'],
+            ['vulnerabilitate', 'Depozite de carburanți și lubrifianți', 'Zona rezervoarelor de carburant, a stației de alimentare și a magaziei de uleiuri – risc de sustragere și de incendiu; se asigură patrulare permanentă, interdicția surselor de foc deschis și aplicarea procedurilor P.S.I.'],
+            ['vulnerabilitate', 'Iluminat insuficient', 'Zonele cu vizibilitate redusă pe timp de noapte – risc de pătrundere neobservată; se verifică iluminatul la intrarea în tură, se semnalează defecțiunile și se intensifică patrularea în aceste zone.'],
+            ['vulnerabilitate', 'Materiale feroase și neferoase', 'Depozitele de metale feroase și neferoase și echipamentele staționate – ținte frecvente pentru sustrageri; se includ în traseele de patrulare și în pânde, iar ieșirea materialelor se permite doar cu documente legale.'],
+            ['vulnerabilitate', 'Acces auto și persoane neautorizate', 'Porțile de acces auto și pietonal – risc de intrare neautorizată și de scoatere a bunurilor fără forme legale; se controlează documentele, autovehiculele și bagajele la intrare și la ieșire.'],
+            ['obiectiv', 'Integritatea bunurilor', 'integritatea clădirilor, instalațiilor, utilajelor și a celorlalte bunuri din incintă;'],
+            ['obiectiv', 'Prevenirea sustragerilor', 'prevenirea sustragerilor de bunuri, materiale, carburanți și piese;'],
+            ['obiectiv', 'Paza persoanelor', 'paza bunurilor și protecția persoanelor aflate în incintă;'],
+            ['obiectiv', 'Controlul accesului', 'controlul accesului persoanelor și al autovehiculelor la intrare și la ieșire;'],
+            ['obiectiv', 'Cooperarea cu poliția', 'prevenirea și limitarea pagubelor produse prin infracțiuni sau contravenții, în cooperare cu {politie_competenta};'],
+            ['consemn', 'Post fix – control acces', 'Postul nr. [n] – Control acces: agentul permite intrarea personalului numai pe baza legitimației de serviciu sau a tabelului nominal aprobat, verifică bagajele la intrare și la ieșire, înregistrează vizitatorii și autovehiculele și verifică documentele care însoțesc bunurile scoase din incintă.'],
+            ['consemn', 'Post mobil – patrulare', 'Postul nr. [n] – Mobil: agentul patrulează permanent pe itinerarul din planul de pază, cu accent pe punctele vulnerabile, execută pânde în locurile expuse sustragerilor și anunță imediat dispeceratul la orice eveniment; în caz de nevoie, echipajul de intervenție ajunge în cel mult {interventie_minute} minute.'],
+            ['consemn', 'Post fix – recepție / clădire', 'Postul nr. [n] – Recepție: agentul primește vizitatorii, verifică identitatea și programările, eliberează ecusoanele de vizitator, supraveghează sistemele de alarmă și supraveghere video și asigură evacuarea în situații de urgență.'],
+            ['normare', 'Posturi permanente 24/7', 'fiecare post funcționează 24 h/zi × 365 zile = 8.760 ore/an, în total {ore_total} ore pentru {nr_posturi} posturi, în ture succesive, cu sobrietatea verificată la intrarea în tură.'],
+        ];
+        foreach ($texte as $i => [$cat, $titlu, $continut]) {
+            TextBlock::create(['categorie' => $cat, 'titlu' => $titlu, 'continut' => $continut, 'ordine' => $i]);
         }
     }
 }

@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Ofertare;
 use App\Http\Controllers\Controller;
 use App\Jobs\ExtrageLicitatie;
 use App\Jobs\GenereazaPachet;
+use App\Models\CompanyProfile;
 use App\Models\TemplateSet;
 use App\Models\Tender;
+use App\Models\TextBlock;
 use App\Services\Ofertare\CalculatorPret;
-use App\Services\Ofertare\ExtractorAI;
+use App\Services\Ofertare\Campuri;
 use App\Services\Ofertare\IncarcareDocumentatie;
 use App\Services\Ofertare\ValoriSablon;
 use App\Services\Ofertare\Verificari;
@@ -72,7 +74,7 @@ class LicitatiiController extends Controller
     public function show(Tender $licitatie, ValoriSablon $valori, CalculatorPret $calc): Response
     {
         // O operație rămasă „în lucru” de peste 15 minute s-a întrerupt (ex. serverul a fost oprit).
-        if ($licitatie->etapa_lucru && $licitatie->updated_at->lt(now()->subMinutes(15))) {
+        if ($licitatie->etapa_lucru && $licitatie->updated_at->lt(now()->subMinutes((int) config('ofertare.praguri.stale_minute', 15)))) {
             $licitatie->update(['etapa_lucru' => null, 'status' => $licitatie->status === 'extragere' ? 'ciorna' : $licitatie->status,
                 'eroare' => 'Operația anterioară s-a întrerupt. Pornește-o din nou.']);
         }
@@ -100,11 +102,22 @@ class LicitatiiController extends Controller
                 'set' => $t->templateSet?->nume,
                 'fisiere' => $t->files->map(fn ($f) => ['id' => $f->id, 'nume' => $f->nume_original, 'pagini' => $f->pagini, 'scanat' => $f->scanat]),
             ],
-            'campuri' => ExtractorAI::CAMPURI,
+            'campuri' => Campuri::descrieri(),
             'critice' => config('ofertare.campuri_critice'),
             'cifre' => $c,
             'parametri_impliciti' => $calc->parametriImpliciti(),
+            'biblioteca' => $this->biblioteca($t, $valori),
         ]);
+    }
+
+    /** Textele din bibliotecă, cu {câmpurile} completate din această licitație. */
+    private function biblioteca(Tender $t, ValoriSablon $valori): array
+    {
+        $simple = $t->fisa ? $valori->construieste($t, CompanyProfile::current())['simple'] : [];
+
+        return TextBlock::query()->orderBy('ordine')->orderBy('id')->get()->groupBy('categorie')
+            ->map(fn ($g) => $g->map(fn ($b) => ['id' => $b->id, 'titlu' => $b->titlu, 'text' => TextBlock::completeaza($b->continut, $simple)])->values())
+            ->all();
     }
 
     public function adaugaFisiere(Request $r, Tender $licitatie, IncarcareDocumentatie $incarcare): RedirectResponse
@@ -129,7 +142,7 @@ class LicitatiiController extends Controller
     {
         $data = $r->validate(['fisa' => ['required', 'array'], 'fisa.*.value' => ['nullable', 'string', 'max:2000'], 'fisa.*.confirmed' => ['boolean']]);
         $fisa = $licitatie->fisa ?? [];
-        foreach (ExtractorAI::CAMPURI as $k => $_) {
+        foreach (Campuri::descrieri() as $k => $_) {
             if (! array_key_exists($k, $data['fisa'])) {
                 continue;
             }

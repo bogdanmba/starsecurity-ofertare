@@ -5,14 +5,22 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Building2, FileStack, Gavel, LifeBuoy } from 'lucide-vue-next';
+import { BookText, Building2, FileStack, Gavel, LifeBuoy, ListChecks, SlidersHorizontal, TextCursorInput } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
     { title: 'Licitații', href: '/licitatii', icon: Gavel },
     { title: 'Profilul firmei', href: '/profil-firma', icon: Building2 },
-    { title: 'Șabloane', href: '/sabloane', icon: FileStack },
     { title: 'Ajutor', href: '/ajutor', icon: LifeBuoy },
+];
+
+// Tot ce poate parametra firma singură, fără programare.
+const configNavItems: NavItem[] = [
+    { title: 'Tipuri de ofertă și șabloane', href: '/sabloane', icon: FileStack },
+    { title: 'Biblioteca de texte', href: '/configurare/biblioteca', icon: BookText },
+    { title: 'Câmpuri și extragere', href: '/configurare/campuri', icon: TextCursorInput },
+    { title: 'Verificări', href: '/configurare/verificari', icon: ListChecks },
+    { title: 'Setări', href: '/configurare/setari', icon: SlidersHorizontal },
 ];
 
 const footerNavItems: NavItem[] = [];
@@ -33,7 +41,8 @@ const footerNavItems: NavItem[] = [];
         </SidebarHeader>
 
         <SidebarContent>
-            <NavMain :items="mainNavItems" />
+            <NavMain :items="mainNavItems" label="Ofertare" />
+            <NavMain :items="configNavItems" label="Configurare" />
         </SidebarContent>
 
         <SidebarFooter>

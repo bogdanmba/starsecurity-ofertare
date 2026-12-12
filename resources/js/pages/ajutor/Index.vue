@@ -19,6 +19,7 @@ const cuprins = [
     ['stare', 'Starea sistemului'],
     ['primii-pasi', 'Primii pași (o singură dată)'],
     ['oferta', 'O ofertă, pas cu pas'],
+    ['adaptare', 'Adaptarea la firma ta'],
     ['logic', 'Cum funcționează: logica'],
     ['extragere', '· Extragerea datelor'],
     ['pret', '· Calculul prețului'],
@@ -80,7 +81,10 @@ const fisiereCod: [string, string][] = [
     ['app/Jobs/ExtrageLicitatie.php, GenereazaPachet.php', 'Pașii lungi, rulați în coadă (local: sincron).'],
     ['app/Http/Controllers/Ofertare/*', 'Paginile: licitații, profil firmă, șabloane, ajutor.'],
     ['resources/js/pages/*', 'Interfața (Vue 3 + Inertia).'],
-    ['config/ofertare.php', 'Parametrii legali și de cost, câmpurile critice, setările AI.'],
+    ['config/ofertare.php', 'Valorile implicite: parametri legali și de cost, praguri, câmpuri critice, setările AI.'],
+    ['app/Services/Ofertare/Setari.php', 'Setările salvate din interfață (tabelul setari), aplicate peste config la pornire.'],
+    ['app/Services/Ofertare/Campuri.php', 'Câmpurile predefinite plus câmpurile proprii și etichetele de extragere.'],
+    ['app/Http/Controllers/Ofertare/ConfigurareController.php', 'Paginile de Configurare: setări, bibliotecă, câmpuri, etichete, verificări.'],
     ['database/seeders/sabloane/paza-umana/', 'Setul inițial de șabloane, construit din oferta Depoul CF Pitești.'],
 ];
 </script>
@@ -146,6 +150,20 @@ const fisiereCod: [string, string][] = [
                         <li><b>Aprobare.</b> Când pachetul e „De aprobat”, aprobatorul deschide documentele, apoi apasă „Aprobă pachetul” (pachetul se regenerează cu numele lui și devine „Validată”) sau „Respinge” cu un motiv.</li>
                         <li><b>Depunerea</b> se face în afara aplicației: semnezi PDF-urile cu semnătura electronică extinsă, completezi DUAE și încarci totul în SEAP, după opisul din ghid.</li>
                     </ol>
+                </section>
+
+                <section id="adaptare" class="flex flex-col gap-2">
+                    <h2 class="text-xl font-semibold">Adaptarea la firma ta (Configurare)</h2>
+                    <p>Tot ce se repetă de la o ofertă la alta se parametrează din meniul <b>Configurare</b>, fără programare. Orice utilizator poate face modificările; se aplică la licitațiile noi și la următoarea generare a celor existente.</p>
+                    <table class="w-full">
+                        <tbody>
+                            <tr class="border-b align-top"><td class="w-56 py-1.5 font-medium">Tipuri de ofertă și șabloane</td><td>Tipuri noi de ofertă (ex. monitorizare, achiziție directă), create goale sau copiate dintr-unul existent; documentele Word ale fiecăruia, cu numărul din opis și secțiunea SEAP; versiuni noi ale șabloanelor; lista documentelor aduse de firmă din opis (garanție, DUAE, ONRC…).</td></tr>
+                            <tr class="border-b align-top"><td class="py-1.5 font-medium">Biblioteca de texte</td><td>Paragrafele standard pentru amplasament, puncte vulnerabile, obiective, consemne și normare. În licitație, butonul „Din bibliotecă” le inserează cu câmpurile din fișă completate (<code>{obiectiv_denumire}</code>, <code>{interventie_minute}</code>…). Ce e între paranteze drepte, ca <code>[adresa]</code>, trebuie completat: aplicația blochează pachetul până atunci.</td></tr>
+                            <tr class="border-b align-top"><td class="py-1.5 font-medium">Câmpuri și extragere</td><td>Câmpuri proprii în fișa procedurii (text, număr, sumă, dată), folosibile în șabloane ca <code>${cheie}</code>, opțional critice sau cu valoare implicită. Etichete de extragere: „valoarea câmpului X vine după textul Y din documente”, pentru extragerea fără AI; au prioritate față de regulile predefinite.</td></tr>
+                            <tr class="border-b align-top"><td class="py-1.5 font-medium">Verificări</td><td>Reguli proprii: un câmp (sau prețul, plafonul, valoarea totală) trebuie să fie completat, cel puțin/cel mult o valoare, să conțină un text, să fie la cel puțin N zile de azi; blocant sau avertisment; pentru toate tipurile de ofertă sau doar pentru unul.</td></tr>
+                            <tr class="align-top"><td class="py-1.5 font-medium">Setări</td><td>Salariul minim și actul normativ, CAM, TVA, costurile implicite pe oră, pragurile verificărilor predefinite (ore până la termen, vechimea ONRC, procentul garanției, lungimea pasajelor copiate) și lista câmpurilor critice.</td></tr>
+                        </tbody>
+                    </table>
                 </section>
 
                 <section id="logic" class="flex flex-col gap-3">

@@ -29,7 +29,7 @@ class ProfilFirmaController extends Controller
                 'denumire' => $d->denumire, 'are_fisier' => (bool) $d->path,
                 'emis_la' => $d->emis_la?->format('d.m.Y'), 'expira_la' => $d->expira_la?->format('d.m.Y'),
                 'expirat' => $d->expira_la?->isPast() ?? false,
-                'expira_curand' => $d->expira_la ? ($d->expira_la->isFuture() && $d->expira_la->diffInDays(now()) < 60) : false,
+                'expira_curand' => $d->expira_la ? ($d->expira_la->isFuture() && $d->expira_la->diffInDays(now()) < (int) config('ofertare.praguri.expira_curand_zile', 60)) : false,
             ]),
             'tipuri' => CompanyDocument::TIPURI,
             'experienta' => ExperienceContract::query()->orderByDesc('id')->get(),

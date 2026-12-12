@@ -96,3 +96,5 @@ if ($nou) {
     linie('Dacă pierzi parola: php artisan ofertare:utilizator ofertare@starsecurity.ro "Administrator ofertare"');
     linie('');
 }
+// Datele inițiale noi (ex. biblioteca de texte) se adaugă și în bazele existente; seederul nu suprascrie nimic.
+passthru(PHP_BINARY.' artisan db:seed --class=OfertareSeeder --force');

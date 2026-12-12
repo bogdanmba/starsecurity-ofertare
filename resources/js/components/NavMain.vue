@@ -12,6 +12,7 @@ interface NavItem {
 
 defineProps<{
     items: NavItem[];
+    label?: string;
 }>();
 
 const page = usePage<SharedData>();
@@ -19,7 +20,7 @@ const page = usePage<SharedData>();
 
 <template>
     <SidebarGroup class="px-2 py-0">
-        <SidebarGroupLabel>Ofertare</SidebarGroupLabel>
+        <SidebarGroupLabel>{{ label ?? 'Ofertare' }}</SidebarGroupLabel>
         <SidebarMenu>
             <SidebarMenuItem v-for="item in items" :key="item.title">
                 <SidebarMenuButton as-child :is-active="page.url.startsWith(item.href)">

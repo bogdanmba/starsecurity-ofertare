@@ -3,6 +3,7 @@
 namespace App\Services\Ofertare;
 
 use App\Models\CompanyDocument;
+use App\Models\RegulaVerificare;
 use App\Models\Tender;
 
 /**
@@ -79,8 +80,8 @@ class Verificari
             $ore = now('Europe/Bucharest')->diffInHours($termen, false);
             if ($ore < 0) {
                 $r[] = $this->rez('termen', 'blocant', 'Termenul de depunere a trecut', $termen->format('d.m.Y H:i'));
-            } elseif ($ore < 48) {
-                $r[] = $this->rez('termen', 'avertisment', 'Mai puțin de 48 de ore până la depunere', $termen->format('d.m.Y H:i'));
+            } elseif ($ore < ($prag = (int) config('ofertare.praguri.termen_ore', 48))) {
+                $r[] = $this->rez('termen', 'avertisment', "Mai puțin de $prag de ore până la depunere", $termen->format('d.m.Y H:i'));
             }
         } elseif ($t->field('termen_depunere')) {
             $r[] = $this->rez('termen', 'avertisment', 'Termenul de depunere nu a putut fi citit ca dată', (string) $t->field('termen_depunere'));
@@ -91,8 +92,9 @@ class Verificari
         $estim = $c['valoare_estimata'];
         if ($gar) {
             $detaliu = sprintf('%s lei', Format::numar($gar, 2));
-            if ($estim && $gar > $estim * 0.02) {
-                $detaliu .= ' (peste 2% din valoarea estimată – verifică fișa de date)';
+            $pragGar = (float) config('ofertare.praguri.garantie_max_pct', 2);
+            if ($estim && $gar > $estim * $pragGar / 100) {
+                $detaliu .= " (peste {$pragGar}% din valoarea estimată – verifică fișa de date)";
             }
             $gz = (int) $t->field('garantie_valabilitate_zile');
             $vz = (int) $t->field('valabilitate_oferta_zile');
@@ -101,6 +103,9 @@ class Verificari
             }
             $r[] = $this->rez('garantie', 'avertisment', 'Garanție de participare de constituit', $detaliu);
         }
+
+        // Verificările proprii ale firmei (din Configurare → Verificări)
+        $r = array_merge($r, $this->reguliProprii($t, $c));
 
         // Documentele firmei
         $necesare = ['onrc', 'igpr', 'rof_dispecerat'];
@@ -119,8 +124,9 @@ class Verificari
             } elseif ($d->expira_la && $valabilPana && $d->expira_la->lt($valabilPana)) {
                 $r[] = $this->rez("doc_$tip", 'avertisment', "Expiră în perioada de valabilitate a ofertei: $nume", 'expiră la '.$d->expira_la->format('d.m.Y'));
             }
-            if ($tip === 'onrc' && $d->emis_la && $termen && $d->emis_la->lt($termen->copy()->subDays(30))) {
-                $r[] = $this->rez('doc_onrc_vechime', 'avertisment', 'Certificatul O.N.R.C. e mai vechi de 30 de zile', 'emis la '.$d->emis_la->format('d.m.Y').'; verifică cerința din fișa de date');
+            $zileOnrc = (int) config('ofertare.praguri.onrc_zile', 30);
+            if ($tip === 'onrc' && $d->emis_la && $termen && $d->emis_la->lt($termen->copy()->subDays($zileOnrc))) {
+                $r[] = $this->rez('doc_onrc_vechime', 'avertisment', "Certificatul O.N.R.C. e mai vechi de $zileOnrc de zile", 'emis la '.$d->emis_la->format('d.m.Y').'; verifică cerința din fișa de date');
             }
         }
 
@@ -163,6 +169,14 @@ class Verificari
             ? $this->rez('consecventa', 'blocant', 'Date inconsecvente între documente', 'Numărul procedurii lipsește din: '.implode(', ', $lipsa))
             : $this->rez('consecventa', 'ok', 'Datele procedurii sunt identice în documente', '');
 
+        // Spații rămase necompletate în textele inserate din bibliotecă: [adresa], {camp}
+        $ct = $t->continut ?? [];
+        $redactate = collect(['amplasament', 'normare_text'])->map(fn ($k) => $ct[$k] ?? '')
+            ->merge($ct['vulnerabilitati'] ?? [])->merge($ct['obiective'] ?? [])->merge($ct['consemne'] ?? [])->implode("\n");
+        if (preg_match_all('/\[(?!de completat)[^\]\n]{1,60}\]|\{[a-z][a-z0-9_]*\}/u', $redactate, $m)) {
+            $r[] = $this->rez('spatii_text', 'blocant', 'Spații necompletate în textele propunerii tehnice', implode(', ', array_slice(array_unique($m[0]), 0, 8)));
+        }
+
         // Cerințe din caiet fără răspuns în propunerea tehnică
         $tehnic = $this->norm(collect($texte)->first(fn ($_, $k) => str_starts_with($k, '01_')) ?? '');
         $faraRaspuns = [];
@@ -181,12 +195,59 @@ class Verificari
         $redactat = collect(['amplasament', 'normare_text'])->map(fn ($k) => $t->continut[$k] ?? '')
             ->merge($t->continut['vulnerabilitati'] ?? [])->merge($t->continut['obiective'] ?? [])->merge($t->continut['consemne'] ?? [])
             ->implode(' ');
-        $copii = $this->secventeComune($this->norm($redactat), $this->norm($textCaiet), 15);
+        $n = max(5, (int) config('ofertare.praguri.copiere_cuvinte', 15));
+        $copii = $this->secventeComune($this->norm($redactat), $this->norm($textCaiet), $n);
         if ($copii) {
-            $r[] = $this->rez('copiere', 'avertisment', 'Pasaje identice cu caietul de sarcini', count($copii).' secvențe de 15+ cuvinte, ex.: „'.mb_substr($copii[0], 0, 120).'…”');
+            $r[] = $this->rez('copiere', 'avertisment', 'Pasaje identice cu caietul de sarcini', count($copii)." secvențe de $n+ cuvinte, ex.: „".mb_substr($copii[0], 0, 120).'…”');
         }
 
         return $r;
+    }
+
+    /** Câmpurile calculate pe care le pot folosi regulile proprii, pe lângă cele din fișă. */
+    public const CAMPURI_CALCULATE = [
+        'pret_unitar' => 'Prețul unitar ofertat (lei/oră)',
+        'plafon_orar' => 'Plafonul (valoare estimată ÷ ore)',
+        'valoare_totala' => 'Valoarea totală a ofertei (lei)',
+    ];
+
+    private function reguliProprii(Tender $t, array $c): array
+    {
+        $r = [];
+        $reguli = RegulaVerificare::query()->where('activ', true)
+            ->where(fn ($q) => $q->whereNull('template_set_id')->orWhere('template_set_id', $t->template_set_id))->get();
+        foreach ($reguli as $regula) {
+            $valoare = array_key_exists($regula->camp, self::CAMPURI_CALCULATE) ? ($c[$regula->camp] ?? null) : $t->field($regula->camp);
+            if ($this->incalca($regula->operator, $valoare, (string) $regula->valoare)) {
+                $r[] = $this->rez('regula_'.$regula->id, $regula->nivel, $regula->mesaj,
+                    $regula->camp.': '.(($valoare === null || $valoare === '') ? 'necompletat' : (is_float($valoare) ? Format::numar($valoare, 2) : (string) $valoare)));
+            }
+        }
+
+        return $r;
+    }
+
+    /** true dacă valoarea ÎNCALCĂ regula („trebuie să fie …”), adică verificarea trebuie raportată. */
+    public function incalca(string $operator, mixed $valoare, string $prag): bool
+    {
+        $gol = $valoare === null || $valoare === '';
+        $n = $gol ? null : Format::parse($valoare);
+        $p = Format::parse($prag);
+
+        return match ($operator) {
+            'lipsa' => $gol,                                       // „nu trebuie să lipsească”
+            'completat' => ! $gol,                                 // „nu trebuie să fie completat”
+            '>=' => ! $gol && $n !== null && $p !== null && $n < $p,
+            '<=' => ! $gol && $n !== null && $p !== null && $n > $p,
+            '>' => ! $gol && $n !== null && $p !== null && $n <= $p,
+            '<' => ! $gol && $n !== null && $p !== null && $n >= $p,
+            '=' => ! $gol && ($n !== null && $p !== null ? abs($n - $p) > 0.0001 : mb_strtolower(trim((string) $valoare)) !== mb_strtolower(trim($prag))),
+            '!=' => ! $gol && ($n !== null && $p !== null ? abs($n - $p) < 0.0001 : mb_strtolower(trim((string) $valoare)) === mb_strtolower(trim($prag))),
+            'contine' => $gol || ! str_contains(mb_strtolower((string) $valoare), mb_strtolower($prag)),
+            'nu_contine' => ! $gol && str_contains(mb_strtolower((string) $valoare), mb_strtolower($prag)),
+            'zile_pana_la' => ! $gol && ($d = Format::data((string) $valoare)) !== null && now('Europe/Bucharest')->diffInDays($d, false) < (int) $p,
+            default => false,
+        };
     }
 
     public static function areBlocante(array $verificari): bool

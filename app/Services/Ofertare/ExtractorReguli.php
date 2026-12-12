@@ -56,11 +56,29 @@ class ExtractorReguli
     public function extrage(Tender $tender): array
     {
         $campuri = [];
-        foreach (ExtractorAI::CAMPURI as $k => $_) {
+        $definitii = Campuri::toate();
+        foreach ($definitii as $k => $_) {
             $campuri[$k] = ['value' => null, 'doc' => null, 'page' => null, 'quote' => null];
         }
 
+        // 1. Etichetele definite de firmă au prioritate: „valoarea vine după textul X”.
+        foreach (Campuri::etichete() as $camp => $etichete) {
+            if (! isset($definitii[$camp])) {
+                continue;
+            }
+            foreach ($etichete as $eticheta) {
+                if ($gasit = $this->cauta($tender, $this->regulaDinEticheta($eticheta, $definitii[$camp]['tip']))) {
+                    $campuri[$camp] = $gasit;
+                    break;
+                }
+            }
+        }
+
+        // 2. Regulile predefinite, pentru ce n-a fost găsit încă.
         foreach ($this->reguli() as $camp => $variante) {
+            if ($campuri[$camp]['value'] !== null) {
+                continue;
+            }
             foreach ($variante as $regula) {
                 $gasit = $this->cauta($tender, $regula);
                 if ($gasit) {
@@ -99,6 +117,20 @@ class ExtractorReguli
                 .'și textele specifice obiectivului trebuie completate manual sau cu AI, după configurarea cheii API.',
             ],
         ];
+    }
+
+    /** Regula pentru „valoarea de după eticheta X”, după tipul câmpului. */
+    public function regulaDinEticheta(string $eticheta, string $tip): array
+    {
+        $et = preg_replace('/\\s+/', '\\s+', preg_quote(trim($eticheta), '/'));
+        $sep = '\s*[:\-–]?\s*';
+
+        return match ($tip) {
+            'suma' => ['/'.$et.'[^\d\n]{0,80}?(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/iu', 1, 'suma'],
+            'numar' => ['/'.$et.'[^\d\n]{0,80}?(\d+(?:[.,]\d+)?)/iu', 1],
+            'data' => ['/'.$et.'[^\d\n]{0,80}?(\d{2}\.\d{2}\.\d{4})(?:[^\d\n]{1,12}(\d{1,2}[:.]\d{2}))?/iu', 'data'],
+            default => ['/'.$et.$sep.'([^\n]{2,200})/iu', 1, 'trim'],
+        };
     }
 
     private function cauta(Tender $tender, array $regula): ?array

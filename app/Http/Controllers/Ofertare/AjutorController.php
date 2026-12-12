@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TemplateSet;
 use App\Services\Ofertare\Binare;
 use App\Services\Ofertare\CalculatorPret;
-use App\Services\Ofertare\ExtractorAI;
+use App\Services\Ofertare\Campuri;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,7 +34,7 @@ class AjutorController extends Controller
             'legal' => config('ofertare.legal'),
             'parametri' => $calc->parametriImpliciti(),
             'critice' => config('ofertare.campuri_critice'),
-            'campuri' => ExtractorAI::CAMPURI,
+            'campuri' => Campuri::descrieri(),
         ]);
     }
 }

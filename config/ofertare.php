@@ -40,6 +40,16 @@ return [
         'profit_pct' => 3,
     ],
 
+    // Pragurile verificărilor automate.
+    'praguri' => [
+        'termen_ore' => 48,             // avertisment sub atâtea ore până la depunere
+        'onrc_zile' => 30,              // certificatul ONRC mai vechi de atâtea zile
+        'garantie_max_pct' => 2,        // garanția de participare peste acest % din valoarea estimată
+        'copiere_cuvinte' => 15,        // secvențe identice cu caietul de sarcini
+        'expira_curand_zile' => 60,     // documentele firmei marcate „expiră curând”
+        'stale_minute' => 15,           // după cât timp o operație întreruptă se deblochează
+    ],
+
     // Câmpurile fișei procedurii care trebuie confirmate de om înainte de generare.
     'campuri_critice' => [
         'procedura_nr', 'anunt_nr', 'autoritate', 'obiect', 'valoare_estimata',

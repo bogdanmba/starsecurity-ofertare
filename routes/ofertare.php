@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Ofertare\AjutorController;
+use App\Http\Controllers\Ofertare\ConfigurareController;
 use App\Http\Controllers\Ofertare\LicitatiiController;
 use App\Http\Controllers\Ofertare\ProfilFirmaController;
 use App\Http\Controllers\Ofertare\SabloaneController;
@@ -37,4 +38,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('sabloane', [SabloaneController::class, 'index'])->name('sabloane.index');
     Route::get('sabloane/fisiere/{fisier}', [SabloaneController::class, 'descarca'])->name('sabloane.descarca');
     Route::post('sabloane/fisiere/{fisier}', [SabloaneController::class, 'versiuneNoua'])->name('sabloane.versiune');
+    Route::put('sabloane/fisiere/{fisier}', [SabloaneController::class, 'actualizeazaFisier'])->name('sabloane.fisiere.update');
+    Route::delete('sabloane/fisiere/{fisier}', [SabloaneController::class, 'stergeFisier'])->name('sabloane.fisiere.destroy');
+    Route::post('sabloane', [SabloaneController::class, 'creeazaSet'])->name('sabloane.store');
+    Route::put('sabloane/{set}', [SabloaneController::class, 'actualizeazaSet'])->name('sabloane.update');
+    Route::delete('sabloane/{set}', [SabloaneController::class, 'stergeSet'])->name('sabloane.destroy');
+    Route::post('sabloane/{set}/fisiere', [SabloaneController::class, 'adaugaFisier'])->name('sabloane.fisiere.store');
+
+    // Configurare: tot ce poate parametra firma singură
+    Route::prefix('configurare')->name('configurare.')->controller(ConfigurareController::class)->group(function () {
+        Route::get('setari', 'setari')->name('setari');
+        Route::put('setari', 'salveazaSetari')->name('setari.update');
+        Route::get('biblioteca', 'biblioteca')->name('biblioteca');
+        Route::post('biblioteca', 'salveazaText')->name('biblioteca.store');
+        Route::put('biblioteca/{text}', 'salveazaText')->name('biblioteca.update');
+        Route::delete('biblioteca/{text}', 'stergeText')->name('biblioteca.destroy');
+        Route::get('campuri', 'campuri')->name('campuri');
+        Route::post('campuri', 'salveazaCamp')->name('campuri.store');
+        Route::put('campuri/{camp}', 'salveazaCamp')->name('campuri.update');
+        Route::delete('campuri/{camp}', 'stergeCamp')->name('campuri.destroy');
+        Route::post('etichete', 'adaugaEticheta')->name('etichete.store');
+        Route::delete('etichete/{eticheta}', 'stergeEticheta')->name('etichete.destroy');
+        Route::get('verificari', 'verificari')->name('verificari');
+        Route::post('verificari', 'salveazaRegula')->name('verificari.store');
+        Route::put('verificari/{regula}', 'salveazaRegula')->name('verificari.update');
+        Route::delete('verificari/{regula}', 'stergeRegula')->name('verificari.destroy');
+    });
 });

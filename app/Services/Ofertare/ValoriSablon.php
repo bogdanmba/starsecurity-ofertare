@@ -4,6 +4,7 @@ namespace App\Services\Ofertare;
 
 use App\Models\CompanyProfile;
 use App\Models\ExperienceContract;
+use App\Models\TemplateSet;
 use App\Models\Tender;
 
 /**
@@ -44,8 +45,13 @@ class ValoriSablon
         $c = $this->cifre($t);
         $s = [];
 
-        foreach (ExtractorAI::CAMPURI as $k => $_) {
-            $s[$k] = (string) $t->field($k, '');
+        foreach (Campuri::toate() as $k => $def) {
+            $v = $t->field($k, $def['implicit'] ?? '');
+            // câmpurile proprii de tip sumă/număr apar în document în format românesc
+            if ($def['propriu'] && in_array($def['tip'], ['suma', 'numar'], true) && ($n = Format::parse($v)) !== null) {
+                $v = Format::numar($n, $def['tip'] === 'suma' ? 2 : null);
+            }
+            $s[$k] = (string) $v;
         }
         foreach ($firma->templateValues() as $k => $v) {
             $s[$k] = (string) $v;
@@ -172,12 +178,10 @@ class ValoriSablon
         foreach ($t->templateSet?->files ?? [] as $f) {
             $rows[] = [$f->document, $f->sectiune_seap ?: '— (document intern)', $f->se_depune ? 'P' : 'P (intern)'];
         }
-        $rows[] = ['Garanția de participare (dovada) – Formular 1 sau OP', 'Documente de calificare', 'F'];
-        $rows[] = ['DUAE – completat direct în S.E.A.P.', 'DUAE', 'F'];
-        $rows[] = ['Certificat constatator O.N.R.C.', 'Documente de calificare', 'F'];
-        $rows[] = ['Licența de funcționare I.G.P.R., cu vize valabile', 'Documente de ofertă tehnică', 'F'];
-        $rows[] = ['Regulamentul de organizare și funcționare a dispeceratului', 'Documente de ofertă tehnică', 'F'];
-        $rows[] = ['Licența ANCOM pentru frecvențe radio (dacă se folosesc stații)', 'Documente de ofertă tehnică', 'F'];
+        // Documentele aduse de firmă, configurabile pe tipul de ofertă (Configurare → Tipuri de ofertă).
+        foreach ($t->templateSet?->documenteFirma() ?? TemplateSet::DOCUMENTE_FIRMA_IMPLICITE as $d) {
+            $rows[] = [$d['document'], $d['sectiune'] ?? '', 'F'];
+        }
 
         return array_map(fn ($r, $i) => [
             'rand_opis_nr' => (string) ($i + 1),

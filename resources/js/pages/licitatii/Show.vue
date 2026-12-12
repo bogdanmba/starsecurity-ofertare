@@ -29,6 +29,7 @@ const props = defineProps<{
     critice: string[];
     cifre: { plafon_orar: number | null; ore_total: number | null; valoare_estimata: number | null } | null;
     parametri_impliciti: Record<string, number>;
+    biblioteca: Record<string, { id: number; titlu: string; text: string }[]>;
 }>();
 
 const page = usePage<{ flash: { success?: string } }>();
@@ -74,6 +75,20 @@ const salveazaFisa = () => fisaForm.put(route('licitatii.fisa', L.value.id), { p
 // ---- conținut redactat
 const listeContinut = ['vulnerabilitati', 'obiective', 'consemne'] as const;
 const titluLista: Record<string, string> = { vulnerabilitati: 'Puncte vulnerabile (2.2)', obiective: 'Obiectivele serviciului (3)', consemne: 'Consemnele posturilor (4.2)' };
+// secțiune din formular → categoria din biblioteca de texte
+const categorieBiblioteca: Record<string, string> = { amplasament: 'amplasament', vulnerabilitati: 'vulnerabilitate', obiective: 'obiectiv', consemne: 'consemn', normare_text: 'normare' };
+const bibliotecaDeschisa = ref<string | null>(null);
+function dinBiblioteca(sectiune: string, text: string) {
+    const f = continutForm as any;
+    if (Array.isArray(f[sectiune])) {
+        // înlocuiește un rând gol, altfel adaugă
+        const gol = f[sectiune].findIndex((x: string) => !x.trim());
+        if (gol >= 0) f[sectiune][gol] = text;
+        else f[sectiune].push(text);
+    } else {
+        f[sectiune] = f[sectiune]?.trim() ? `${f[sectiune].trim()}\n${text}` : text;
+    }
+}
 interface Post { nume: string; tip: string; program: string; rol: string }
 interface Cerinta { cerinta: string; referinta: string; cheie: string; capitol: string }
 const continutForm = useForm({
@@ -231,19 +246,40 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
             <section v-if="tab === 'continut'" class="flex max-w-4xl flex-col gap-5">
                 <p v-if="!L.continut" class="text-sm text-muted-foreground">Textele apar după extragere.</p>
                 <template v-else>
-                    <p class="text-sm text-muted-foreground">Texte redactate de AI pentru capitolele specifice obiectivului. Restul propunerii tehnice vine din șablonul firmei. Verifică-le și corectează-le aici.</p>
-                    <label class="grid gap-1 text-sm"><span class="font-medium">Amplasamentul și caracteristicile obiectivului (2.1)</span>
-                        <textarea v-model="continutForm.amplasament" rows="7" class="rounded-md border bg-transparent p-2" /></label>
+                    <p class="text-sm text-muted-foreground">
+                        Capitolele specifice obiectivului{{ L.continut.metoda === 'reguli' ? '' : ', redactate de AI' }}. Restul propunerii tehnice vine din șablonul firmei.
+                        Butonul „Din bibliotecă” inserează textele standard ale firmei (Configurare → Biblioteca de texte), cu câmpurile din fișă deja completate; ce e între [ ] completezi tu.
+                    </p>
+                    <template v-for="sect in ['amplasament']" :key="sect">
+                        <div class="flex items-center gap-2 text-sm"><span class="font-medium">Amplasamentul și caracteristicile obiectivului (2.1)</span>
+                            <Button variant="outline" size="sm" class="ml-auto" @click="bibliotecaDeschisa = bibliotecaDeschisa === sect ? null : sect">Din bibliotecă ({{ biblioteca[categorieBiblioteca[sect]]?.length ?? 0 }})</Button></div>
+                        <div v-if="bibliotecaDeschisa === sect" class="grid gap-1 rounded-lg border bg-muted/30 p-2 text-sm">
+                            <button v-for="b in biblioteca[categorieBiblioteca[sect]] ?? []" :key="b.id" class="rounded p-1 text-left hover:bg-background" @click="dinBiblioteca(sect, b.text)"><b>{{ b.titlu }}</b> – <span class="text-muted-foreground">{{ b.text.slice(0, 140) }}…</span></button>
+                            <span v-if="!biblioteca[categorieBiblioteca[sect]]?.length" class="text-muted-foreground">Niciun text în bibliotecă pentru această secțiune.</span>
+                        </div>
+                        <textarea v-model="continutForm.amplasament" rows="7" class="rounded-md border bg-transparent p-2 text-sm" />
+                    </template>
                     <div v-for="l in listeContinut" :key="l" class="grid gap-2 text-sm">
-                        <span class="font-medium">{{ titluLista[l] }}</span>
+                        <div class="flex items-center gap-2"><span class="font-medium">{{ titluLista[l] }}</span>
+                            <Button variant="outline" size="sm" class="ml-auto" @click="bibliotecaDeschisa = bibliotecaDeschisa === l ? null : l">Din bibliotecă ({{ biblioteca[categorieBiblioteca[l]]?.length ?? 0 }})</Button></div>
+                        <div v-if="bibliotecaDeschisa === l" class="grid gap-1 rounded-lg border bg-muted/30 p-2">
+                            <button v-for="b in biblioteca[categorieBiblioteca[l]] ?? []" :key="b.id" class="rounded p-1 text-left hover:bg-background" @click="dinBiblioteca(l, b.text)"><b>{{ b.titlu }}</b> – <span class="text-muted-foreground">{{ b.text.slice(0, 140) }}…</span></button>
+                            <span v-if="!biblioteca[categorieBiblioteca[l]]?.length" class="text-muted-foreground">Niciun text în bibliotecă pentru această secțiune.</span>
+                        </div>
                         <div v-for="(_, i) in continutForm[l]" :key="i" class="flex gap-2">
                             <textarea v-model="continutForm[l][i]" rows="2" class="flex-1 rounded-md border bg-transparent p-2" />
                             <Button variant="ghost" size="sm" @click="continutForm[l].splice(i, 1)"><Trash2 class="size-4" /></Button>
                         </div>
                         <Button variant="outline" size="sm" class="w-fit" @click="continutForm[l].push('')"><Plus class="size-4" /> Adaugă</Button>
                     </div>
-                    <label class="grid gap-1 text-sm"><span class="font-medium">Program și normare (4.1)</span>
-                        <textarea v-model="continutForm.normare_text" rows="2" class="rounded-md border bg-transparent p-2" /></label>
+                    <div class="grid gap-1 text-sm">
+                        <div class="flex items-center gap-2"><span class="font-medium">Program și normare (4.1)</span>
+                            <Button variant="outline" size="sm" class="ml-auto" @click="bibliotecaDeschisa = bibliotecaDeschisa === 'normare_text' ? null : 'normare_text'">Din bibliotecă ({{ biblioteca.normare?.length ?? 0 }})</Button></div>
+                        <div v-if="bibliotecaDeschisa === 'normare_text'" class="grid gap-1 rounded-lg border bg-muted/30 p-2">
+                            <button v-for="b in biblioteca.normare ?? []" :key="b.id" class="rounded p-1 text-left hover:bg-background" @click="continutForm.normare_text = b.text"><b>{{ b.titlu }}</b> – <span class="text-muted-foreground">{{ b.text.slice(0, 140) }}…</span></button>
+                        </div>
+                        <textarea v-model="continutForm.normare_text" rows="2" class="rounded-md border bg-transparent p-2" />
+                    </div>
                     <label class="grid gap-1 text-sm"><span class="font-medium">Informații confidențiale (Formular 3) – decizie umană</span>
                         <Input v-model="continutForm.informatii_confidentiale" /></label>
                     <div class="grid gap-2 text-sm">

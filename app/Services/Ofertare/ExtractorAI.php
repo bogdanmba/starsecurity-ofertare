@@ -67,8 +67,9 @@ class ExtractorAI
             'properties' => [
                 'campuri' => [
                     'type' => 'object',
-                    'properties' => array_map(fn ($d) => $valoare + ['description' => $d], self::CAMPURI),
-                    'required' => array_keys(self::CAMPURI),
+                    // câmpurile predefinite plus câmpurile proprii ale firmei
+                    'properties' => array_map(fn ($d) => $valoare + ['description' => $d], Campuri::descrieri()),
+                    'required' => array_keys(Campuri::descrieri()),
                 ],
                 'posturi' => [
                     'type' => 'array',
@@ -244,10 +245,11 @@ TXT;
     public static function inFisa(array $extras): array
     {
         $fisa = [];
-        foreach (self::CAMPURI as $k => $_) {
+        foreach (Campuri::toate() as $k => $def) {
             $c = $extras['campuri'][$k] ?? [];
+            $v = isset($c['value']) ? trim((string) $c['value']) : null;
             $fisa[$k] = [
-                'value' => isset($c['value']) ? trim((string) $c['value']) : null,
+                'value' => ($v === null || $v === '') ? $def['implicit'] : $v,
                 'doc' => $c['doc'] ?? null,
                 'page' => $c['page'] ?? null,
                 'quote' => $c['quote'] ?? null,
