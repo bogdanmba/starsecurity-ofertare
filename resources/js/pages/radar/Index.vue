@@ -42,7 +42,7 @@ const props = defineProps<{
     licitatii: Rand[];
     vedere: string;
     vederi: Record<string, string>;
-    filtre: { domeniu: string | null; cauta: string | null };
+    filtre: { domeniu: string | null; cauta: string | null; valoare_min: number | null; valoare_max: number | null; fara_valoare: boolean };
     domenii: string[];
     numar_noi: number;
     ultima_verificare: Verificare | null;
@@ -53,12 +53,29 @@ const page = usePage<{ flash: { success?: string } }>();
 
 const cauta = ref(props.filtre.cauta ?? '');
 const domeniu = ref(props.filtre.domeniu ?? '');
+const valoareMin = ref<number | ''>(props.filtre.valoare_min ?? '');
+const valoareMax = ref<number | ''>(props.filtre.valoare_max ?? '');
+const faraValoare = ref(props.filtre.fara_valoare);
+const areFiltruValoare = () => valoareMin.value !== '' || valoareMax.value !== '';
+function stergeValoare() {
+    valoareMin.value = '';
+    valoareMax.value = '';
+    faraValoare.value = true;
+    filtreaza();
+}
 const verificaInCurs = ref(false);
 
 function filtreaza(vedere = props.vedere) {
     router.get(
         route('radar.index'),
-        { vedere, domeniu: domeniu.value || undefined, cauta: cauta.value || undefined },
+        {
+            vedere,
+            domeniu: domeniu.value || undefined,
+            cauta: cauta.value || undefined,
+            valoare_min: valoareMin.value === '' ? undefined : valoareMin.value,
+            valoare_max: valoareMax.value === '' ? undefined : valoareMax.value,
+            fara_valoare: areFiltruValoare() && !faraValoare.value ? 0 : undefined,
+        },
         { preserveState: true, preserveScroll: true },
     );
 }
@@ -153,6 +170,16 @@ const zileText = (r: Rand) =>
                 </select>
                 <form class="flex gap-2" @submit.prevent="filtreaza()">
                     <Input v-model="cauta" placeholder="Caută în titlu sau județ" class="w-60" />
+                </form>
+                <form class="flex flex-wrap items-center gap-2 text-sm" @submit.prevent="filtreaza()">
+                    <span class="text-muted-foreground">Valoare (lei):</span>
+                    <Input v-model.number="valoareMin" type="number" min="0" step="1000" placeholder="de la" class="w-32" @change="filtreaza()" />
+                    <span class="text-muted-foreground">–</span>
+                    <Input v-model.number="valoareMax" type="number" min="0" step="1000" placeholder="până la" class="w-32" @change="filtreaza()" />
+                    <label v-if="areFiltruValoare()" class="flex items-center gap-1 text-muted-foreground">
+                        <input v-model="faraValoare" type="checkbox" @change="filtreaza()" /> și fără valoare publicată
+                    </label>
+                    <button v-if="areFiltruValoare()" type="button" class="text-muted-foreground underline" @click="stergeValoare">șterge</button>
                 </form>
             </div>
 

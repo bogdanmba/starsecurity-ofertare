@@ -41,6 +41,26 @@ class RadarController extends Controller
         if ($d = $r->query('domeniu')) {
             $q->where('domeniu', $d);
         }
+        // Valoarea estimată, în lei. Anunțurile fără valoare publicată rămân în listă, dacă nu se cere altfel.
+        $min = is_numeric($r->query('valoare_min')) ? (float) $r->query('valoare_min') : null;
+        $max = is_numeric($r->query('valoare_max')) ? (float) $r->query('valoare_max') : null;
+        $faraValoare = $r->query('fara_valoare', '1') !== '0';
+        if ($min !== null || $max !== null) {
+            $q->where(function ($w) use ($min, $max, $faraValoare) {
+                $w->where(function ($v) use ($min, $max) {
+                    $v->whereNotNull('valoare_estimata');
+                    if ($min !== null) {
+                        $v->where('valoare_estimata', '>=', $min);
+                    }
+                    if ($max !== null) {
+                        $v->where('valoare_estimata', '<=', $max);
+                    }
+                });
+                if ($faraValoare) {
+                    $w->orWhereNull('valoare_estimata');
+                }
+            });
+        }
         if ($c = trim((string) $r->query('cauta'))) {
             $model = '%'.mb_strtolower($c).'%';
             $q->where(fn ($w) => $w->whereRaw('lower(titlu) like ?', [$model])->orWhereRaw('lower(localizare) like ?', [$model]));
@@ -59,7 +79,13 @@ class RadarController extends Controller
             'licitatii' => $licitatii->map(fn (RadarLicitatie $l) => $this->rand($l, in_array($l->id, $necitite, true))),
             'vedere' => $vedere,
             'vederi' => self::VEDERI,
-            'filtre' => ['domeniu' => $r->query('domeniu'), 'cauta' => $r->query('cauta')],
+            'filtre' => [
+                'domeniu' => $r->query('domeniu'),
+                'cauta' => $r->query('cauta'),
+                'valoare_min' => $min,
+                'valoare_max' => $max,
+                'fara_valoare' => $faraValoare,
+            ],
             'domenii' => collect(Radar::domenii())->pluck('denumire'),
             'numar_noi' => count($necitite),
             'ultima_verificare' => $ultima ? [

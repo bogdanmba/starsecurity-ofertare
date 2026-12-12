@@ -153,6 +153,21 @@ describe('interfața', function () {
         $this->put(route('radar.update', $l), ['status' => 'preluata'])->assertSessionHasErrors('status');
     });
 
+    it('filtrează după valoarea estimată', function () {
+        // după verificare: 139.635 lei (Brăila) și 314.484 lei (Gorj); al treilea e ignorat automat
+        RadarLicitatie::where('status', 'noua')->first()->replicate()->fill(['cod_extern' => 'fara-valoare', 'valoare_estimata' => null])->save();
+
+        $this->get(route('radar.index', ['valoare_min' => 200000]))
+            ->assertInertia(fn ($p) => $p->has('licitatii', 2)->where('filtre.valoare_min', 200000));
+        $this->get(route('radar.index', ['valoare_min' => 200000, 'fara_valoare' => '0']))
+            ->assertInertia(fn ($p) => $p->has('licitatii', 1)->where('licitatii.0.valoare', 314484));
+        $this->get(route('radar.index', ['valoare_max' => 200000, 'fara_valoare' => '0']))
+            ->assertInertia(fn ($p) => $p->has('licitatii', 1)->where('licitatii.0.valoare', 139635));
+        $this->get(route('radar.index', ['valoare_min' => 100000, 'valoare_max' => 400000, 'fara_valoare' => '0']))
+            ->assertInertia(fn ($p) => $p->has('licitatii', 2));
+        $this->get(route('radar.index'))->assertInertia(fn ($p) => $p->has('licitatii', 3));
+    });
+
     it('„Verifică acum” pune verificarea în coadă', function () {
         Queue::fake();
         $this->post(route('radar.verifica'))->assertRedirect()->assertSessionHas('success');
