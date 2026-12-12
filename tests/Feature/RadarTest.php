@@ -168,6 +168,17 @@ describe('interfața', function () {
         $this->get(route('radar.index'))->assertInertia(fn ($p) => $p->has('licitatii', 3));
     });
 
+    it('sortează după valoarea estimată, cu anunțurile fără valoare la final', function () {
+        RadarLicitatie::where('status', 'noua')->first()->replicate()->fill(['cod_extern' => 'fara-valoare', 'valoare_estimata' => null])->save();
+
+        $this->get(route('radar.index', ['sortare' => 'valoare_desc']))->assertInertia(fn ($p) => $p
+            ->where('filtre.sortare', 'valoare_desc')
+            ->where('licitatii.0.valoare', 314484)->where('licitatii.1.valoare', 139635)->where('licitatii.2.valoare', null));
+        $this->get(route('radar.index', ['sortare' => 'valoare_asc']))->assertInertia(fn ($p) => $p
+            ->where('licitatii.0.valoare', 139635)->where('licitatii.1.valoare', 314484)->where('licitatii.2.valoare', null));
+        $this->get(route('radar.index', ['sortare' => 'altceva']))->assertInertia(fn ($p) => $p->where('filtre.sortare', null));
+    });
+
     it('„Verifică acum” pune verificarea în coadă', function () {
         Queue::fake();
         $this->post(route('radar.verifica'))->assertRedirect()->assertSessionHas('success');

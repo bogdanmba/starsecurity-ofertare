@@ -4,8 +4,21 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { BellRing, ExternalLink, EyeOff, FileText, LoaderCircle, RefreshCw, Star, Undo2 } from 'lucide-vue-next';
-import { ref } from 'vue';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    BellRing,
+    ExternalLink,
+    EyeOff,
+    FileText,
+    Filter,
+    LoaderCircle,
+    RefreshCw,
+    Star,
+    Undo2,
+} from 'lucide-vue-next';
+import { computed, ref } from 'vue';
 
 interface Rand {
     id: number;
@@ -42,7 +55,14 @@ const props = defineProps<{
     licitatii: Rand[];
     vedere: string;
     vederi: Record<string, string>;
-    filtre: { domeniu: string | null; cauta: string | null; valoare_min: number | null; valoare_max: number | null; fara_valoare: boolean };
+    filtre: {
+        domeniu: string | null;
+        cauta: string | null;
+        valoare_min: number | null;
+        valoare_max: number | null;
+        fara_valoare: boolean;
+        sortare: 'valoare_asc' | 'valoare_desc' | null;
+    };
     domenii: string[];
     numar_noi: number;
     ultima_verificare: Verificare | null;
@@ -57,10 +77,23 @@ const valoareMin = ref<number | ''>(props.filtre.valoare_min ?? '');
 const valoareMax = ref<number | ''>(props.filtre.valoare_max ?? '');
 const faraValoare = ref(props.filtre.fara_valoare);
 const areFiltruValoare = () => valoareMin.value !== '' || valoareMax.value !== '';
+const filtruValoareActiv = computed(() => props.filtre.valoare_min !== null || props.filtre.valoare_max !== null);
+const panouValoare = ref(false);
+const sortare = ref(props.filtre.sortare);
 function stergeValoare() {
     valoareMin.value = '';
     valoareMax.value = '';
     faraValoare.value = true;
+    panouValoare.value = false;
+    filtreaza();
+}
+function aplicaValoare() {
+    panouValoare.value = false;
+    filtreaza();
+}
+// un clic: descrescător (cele mai mari întâi), al doilea: crescător, al treilea: înapoi la ordinea după termen
+function schimbaSortarea() {
+    sortare.value = sortare.value === null ? 'valoare_desc' : sortare.value === 'valoare_desc' ? 'valoare_asc' : null;
     filtreaza();
 }
 const verificaInCurs = ref(false);
@@ -75,6 +108,7 @@ function filtreaza(vedere = props.vedere) {
             valoare_min: valoareMin.value === '' ? undefined : valoareMin.value,
             valoare_max: valoareMax.value === '' ? undefined : valoareMax.value,
             fara_valoare: areFiltruValoare() && !faraValoare.value ? 0 : undefined,
+            sortare: sortare.value ?? undefined,
         },
         { preserveState: true, preserveScroll: true },
     );
@@ -171,28 +205,67 @@ const zileText = (r: Rand) =>
                 <form class="flex gap-2" @submit.prevent="filtreaza()">
                     <Input v-model="cauta" placeholder="Caută în titlu sau județ" class="w-60" />
                 </form>
-                <form class="flex flex-wrap items-center gap-2 text-sm" @submit.prevent="filtreaza()">
-                    <span class="text-muted-foreground">Valoare (lei):</span>
-                    <Input v-model.number="valoareMin" type="number" min="0" step="1000" placeholder="de la" class="w-32" @change="filtreaza()" />
-                    <span class="text-muted-foreground">–</span>
-                    <Input v-model.number="valoareMax" type="number" min="0" step="1000" placeholder="până la" class="w-32" @change="filtreaza()" />
-                    <label v-if="areFiltruValoare()" class="flex items-center gap-1 text-muted-foreground">
-                        <input v-model="faraValoare" type="checkbox" @change="filtreaza()" /> și fără valoare publicată
-                    </label>
-                    <button v-if="areFiltruValoare()" type="button" class="text-muted-foreground underline" @click="stergeValoare">șterge</button>
-                </form>
             </div>
 
-            <div v-if="!licitatii.length" class="rounded-xl border p-8 text-center text-muted-foreground">Nicio licitație în această listă.</div>
+            <div v-if="!licitatii.length && !filtruValoareActiv" class="rounded-xl border p-8 text-center text-muted-foreground">
+                Nicio licitație în această listă.
+            </div>
 
-            <div v-else class="overflow-x-auto rounded-xl border">
+            <div v-else class="rounded-xl border" :class="panouValoare ? 'overflow-visible' : 'overflow-x-auto'">
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-left">
                         <tr>
                             <th class="p-3">Termen limită</th>
                             <th class="p-3">Obiect</th>
                             <th class="p-3">Județ</th>
-                            <th class="p-3 text-right">Valoare estimată</th>
+                            <th class="relative p-3 text-right">
+                                <div class="flex items-center justify-end gap-1">
+                                    <button
+                                        type="button"
+                                        class="inline-flex items-center gap-1 rounded px-1 hover:bg-muted"
+                                        :title="
+                                            sortare === 'valoare_desc'
+                                                ? 'Sortat descrescător – clic pentru crescător'
+                                                : sortare === 'valoare_asc'
+                                                  ? 'Sortat crescător – clic pentru ordinea după termen'
+                                                  : 'Sortează după valoare'
+                                        "
+                                        @click="schimbaSortarea"
+                                    >
+                                        Valoare estimată
+                                        <ArrowDown v-if="sortare === 'valoare_desc'" class="size-4 text-primary" />
+                                        <ArrowUp v-else-if="sortare === 'valoare_asc'" class="size-4 text-primary" />
+                                        <ArrowUpDown v-else class="size-4 text-muted-foreground" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="rounded p-1 hover:bg-muted"
+                                        :class="filtruValoareActiv ? 'text-primary' : 'text-muted-foreground'"
+                                        title="Filtrează după valoare"
+                                        @click="panouValoare = !panouValoare"
+                                    >
+                                        <Filter class="size-4" :class="{ 'fill-current': filtruValoareActiv }" />
+                                    </button>
+                                </div>
+                                <form
+                                    v-if="panouValoare"
+                                    class="absolute right-0 top-full z-20 mt-1 flex w-64 flex-col gap-2 rounded-lg border bg-background p-3 text-left font-normal shadow-lg"
+                                    @submit.prevent="aplicaValoare"
+                                >
+                                    <span class="text-xs text-muted-foreground">Valoare estimată (lei)</span>
+                                    <Input v-model.number="valoareMin" type="number" min="0" step="1000" placeholder="de la" />
+                                    <Input v-model.number="valoareMax" type="number" min="0" step="1000" placeholder="până la" />
+                                    <label class="flex items-center gap-2 text-sm"
+                                        ><input v-model="faraValoare" type="checkbox" /> și cele fără valoare publicată</label
+                                    >
+                                    <div class="flex justify-between">
+                                        <button type="button" class="text-sm text-muted-foreground underline" @click="stergeValoare">
+                                            Șterge filtrul
+                                        </button>
+                                        <Button type="submit" size="sm">Aplică</Button>
+                                    </div>
+                                </form>
+                            </th>
                             <th class="p-3">Procedură</th>
                             <th class="p-3">Documentație</th>
                             <th class="p-3">Publicat</th>
@@ -200,6 +273,9 @@ const zileText = (r: Rand) =>
                         </tr>
                     </thead>
                     <tbody>
+                        <tr v-if="!licitatii.length">
+                            <td colspan="8" class="p-8 text-center text-muted-foreground">Nicio licitație în intervalul de valoare ales.</td>
+                        </tr>
                         <tr
                             v-for="r in licitatii"
                             :key="r.id"

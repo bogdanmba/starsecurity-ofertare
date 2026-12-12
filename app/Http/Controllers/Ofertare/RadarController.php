@@ -65,6 +65,11 @@ class RadarController extends Controller
             $model = '%'.mb_strtolower($c).'%';
             $q->where(fn ($w) => $w->whereRaw('lower(titlu) like ?', [$model])->orWhereRaw('lower(localizare) like ?', [$model]));
         }
+        // Sortare: după termen (implicit) sau după valoarea estimată; anunțurile fără valoare stau la final.
+        $sortare = in_array($r->query('sortare'), ['valoare_asc', 'valoare_desc'], true) ? $r->query('sortare') : null;
+        if ($sortare) {
+            $q->orderByRaw('valoare_estimata is null')->orderBy('valoare_estimata', $sortare === 'valoare_asc' ? 'asc' : 'desc');
+        }
         $licitatii = $q->orderByRaw('termen_limita is null')->orderBy('termen_limita')->orderByDesc('id')->limit(500)->get();
 
         // Alertele se consideră văzute când se deschide Radarul; rândurile rămân marcate „Nou” la această vizită.
@@ -85,6 +90,7 @@ class RadarController extends Controller
                 'valoare_min' => $min,
                 'valoare_max' => $max,
                 'fara_valoare' => $faraValoare,
+                'sortare' => $sortare,
             ],
             'domenii' => collect(Radar::domenii())->pluck('denumire'),
             'numar_noi' => count($necitite),
