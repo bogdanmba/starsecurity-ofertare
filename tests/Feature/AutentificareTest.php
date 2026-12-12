@@ -1,11 +1,12 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\OfertareSeeder;
 use Illuminate\Support\Facades\Hash;
 
 it('cere autentificare pentru toate paginile aplicației', function (string $url) {
     $this->get($url)->assertRedirect(route('login'));
-})->with(['/licitatii', '/licitatii/noua', '/profil-firma', '/sabloane', '/licitatii/1', '/licitatii/1/pachet']);
+})->with(['/licitatii', '/licitatii/noua', '/profil-firma', '/sabloane', '/ajutor', '/licitatii/1', '/licitatii/1/pachet']);
 
 it('nu permite înregistrarea publică', function () {
     $this->get('/register')->assertNotFound();
@@ -25,4 +26,11 @@ it('intră în aplicație cu userul și parola corecte', function () {
     $this->post('/login', ['email' => $u->email, 'password' => 'gresita'])->assertSessionHasErrors();
     $this->post('/login', ['email' => $u->email, 'password' => 'parola-test-12345'])->assertRedirect();
     $this->assertAuthenticatedAs($u);
+});
+
+it('afișează pagina de ajutor cu starea sistemului', function () {
+    config(['inertia.testing.page_paths' => [resource_path('js/pages')]]);
+    $this->seed(OfertareSeeder::class);
+    $this->actingAs(User::factory()->create())->get(route('ajutor'))->assertOk()
+        ->assertInertia(fn ($p) => $p->component('ajutor/Index')->has('stare.extragere')->has('parametri.salariu_minim')->has('campuri.procedura_nr'));
 });

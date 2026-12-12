@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Ofertare\AjutorController;
 use App\Http\Controllers\Ofertare\LicitatiiController;
 use App\Http\Controllers\Ofertare\ProfilFirmaController;
 use App\Http\Controllers\Ofertare\SabloaneController;
@@ -30,6 +31,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('profil-firma/documente/{document}', [ProfilFirmaController::class, 'stergeDocument'])->name('profil.documente.destroy');
     Route::post('profil-firma/experienta', [ProfilFirmaController::class, 'adaugaExperienta'])->name('profil.experienta.store');
     Route::delete('profil-firma/experienta/{contract}', [ProfilFirmaController::class, 'stergeExperienta'])->name('profil.experienta.destroy');
+
+    Route::get('ajutor', AjutorController::class)->name('ajutor');
 
     Route::get('sabloane', [SabloaneController::class, 'index'])->name('sabloane.index');
     Route::get('sabloane/fisiere/{fisier}', [SabloaneController::class, 'descarca'])->name('sabloane.descarca');

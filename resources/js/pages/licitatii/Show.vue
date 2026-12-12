@@ -147,7 +147,10 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                     <h1 class="text-xl font-semibold">{{ L.titlu }}</h1>
                     <p class="text-sm text-muted-foreground">{{ L.set }} · <span class="font-medium">{{ L.status_eticheta }}</span><span v-if="L.continut?.metoda === 'reguli'"> · extragere prin reguli (fără AI)</span><span v-else-if="costAi"> · {{ costAi }}</span></p>
                 </div>
-                <Button variant="ghost" size="sm" class="text-red-700" @click="sterge"><Trash2 class="size-4" /> Șterge</Button>
+                <div class="flex items-center gap-1">
+                    <a :href="route('ajutor') + '#oferta'" class="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted">Ajutor: pașii unei oferte</a>
+                    <Button variant="ghost" size="sm" class="text-red-700" @click="sterge"><Trash2 class="size-4" /> Șterge</Button>
+                </div>
             </div>
 
             <div v-if="L.etapa_lucru" class="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">

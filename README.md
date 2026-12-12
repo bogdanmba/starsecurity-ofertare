@@ -7,6 +7,8 @@ calculatorul de preț, documentele completate din șabloanele firmei (DOCX + PDF
 
 Stack: Laravel 12 + Vue 3 (Inertia), PostgreSQL, cozi Laravel, Claude API, PhpWord, LibreOffice.
 
+În aplicație, pagina **Ajutor** (meniul din stânga) explică modul de folosire și cum funcționează sistemul, logic și tehnic, cu starea curentă (AI sau reguli, LibreOffice, parametri legali).
+
 ## Ce face pilotul
 
 | Pas | Unde | Cine |
