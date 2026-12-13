@@ -1,0 +1,15 @@
+{
+ "descriere": "Clarificare care modifică valoarea estimată și prelungește termenul (valorile corecte sunt cele noi)",
+ "campuri": {
+  "procedura_nr": "RO27272727_2026_PAAPD1605555",
+  "cpv": "79713000-5",
+  "valoare_estimata": 331272,
+  "ore_total": 8760,
+  "nr_posturi": 1,
+  "durata_luni": 12,
+  "termen_depunere": "19.12.2026 10:00",
+  "valabilitate_oferta_zile": 90,
+  "autoritate_cif": "RO27272727",
+  "lege_principala": "Legea nr. 98/2016"
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "descriere": "Procedură simplificată, RON, „Valoare estimată:” pe rând separat, termen cu ora după virgulă",
+ "campuri": {
+  "procedura_nr": "RO22446688_2026_PAAPD1602117",
+  "anunt_nr": "SCN1105555/08.12.2026",
+  "cpv": "79713000-5",
+  "valoare_estimata": 697636,
+  "ore_total": 17520,
+  "nr_posturi": 2,
+  "durata_luni": 12,
+  "garantie_participare": 6976.36,
+  "valabilitate_oferta_zile": 90,
+  "termen_depunere": "14.12.2026 15:00",
+  "criteriu": "Prețul cel mai scăzut",
+  "lege_principala": "Legea nr. 98/2016",
+  "procedura_tip": "Procedură simplificată",
+  "autoritate_cif": "22446688"
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "descriere": "Licitație deschisă, Legea 98, pază umană 3 posturi 24/7, PDF cu text, formulări standard",
+ "campuri": {
+  "procedura_nr": "RO41234567_2026_PAAPD1601001",
+  "anunt_nr": "CN1101234/02.12.2026",
+  "cpv": "79713000-5",
+  "valoare_estimata": 1141200,
+  "ore_total": 26280,
+  "nr_posturi": 3,
+  "durata_luni": 12,
+  "garantie_participare": 11412,
+  "garantie_valabilitate_zile": 120,
+  "garantie_buna_executie_pct": 10,
+  "valabilitate_oferta_zile": 120,
+  "termen_depunere": "21.12.2026 10:00",
+  "criteriu": "Prețul cel mai scăzut",
+  "lege_principala": "Legea nr. 98/2016",
+  "procedura_tip": "Licitație deschisă",
+  "autoritate_cif": "RO41234567",
+  "interventie_minute": 10
+ }
+}

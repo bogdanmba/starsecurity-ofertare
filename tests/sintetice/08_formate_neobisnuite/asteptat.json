@@ -1,0 +1,14 @@
+{
+ "descriere": "Dată scrisă în litere, sumă fără separatori, „RON” înaintea sumei, ora cu punct",
+ "campuri": {
+  "procedura_nr": "RO45454545_2026_PAAPD1608808",
+  "cpv": "79713000-5",
+  "valoare_estimata": 946944,
+  "durata_luni": 12,
+  "termen_depunere": "12.01.2027 10:00",
+  "garantie_participare": 9469,
+  "valabilitate_oferta_zile": 90,
+  "autoritate_cif": "45454545",
+  "interventie_minute": 5
+ }
+}

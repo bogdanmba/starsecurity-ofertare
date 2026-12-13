@@ -1,0 +1,15 @@
+{
+ "descriere": "Monitorizare și intervenție (abonament), fără ore/posturi, intervenție 15 minute, DOCX",
+ "campuri": {
+  "procedura_nr": "RO33557799_2026_PAAPD1603009",
+  "cpv": "79711000-1",
+  "valoare_estimata": 72000,
+  "durata_luni": 24,
+  "valabilitate_oferta_zile": 60,
+  "termen_depunere": "14.12.2026 12:00",
+  "interventie_minute": 15,
+  "lege_principala": "Legea nr. 98/2016",
+  "autoritate_cif": "RO33557799",
+  "criteriu": "Prețul cel mai scăzut"
+ }
+}

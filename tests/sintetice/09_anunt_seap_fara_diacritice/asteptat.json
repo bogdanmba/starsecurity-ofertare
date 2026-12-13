@@ -1,0 +1,16 @@
+{
+ "descriere": "Anunț de participare în structura SEAP (II.1.5, IV.2.2…), fără diacritice, valabilitatea ofertei în luni",
+ "campuri": {
+  "procedura_nr": "RO50505050_2026_PAAPD1609999",
+  "anunt_nr": "CN1106060/09.12.2026",
+  "cpv": "79713000-5",
+  "valoare_estimata": 270000,
+  "durata_luni": 12,
+  "valabilitate_oferta_zile": 120,
+  "termen_depunere": "16.12.2026 16:00",
+  "lege_principala": "Legea nr. 98/2016",
+  "autoritate_cif": "50505050",
+  "criteriu": "Pretul cel mai scazut",
+  "garantie_participare": 2700
+ }
+}

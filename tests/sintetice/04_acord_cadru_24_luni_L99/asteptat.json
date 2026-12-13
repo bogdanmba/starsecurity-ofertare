@@ -1,0 +1,19 @@
+{
+ "descriere": "Acord-cadru 24 luni, Legea 99, valoare minimă/maximă (estimată = maximă), spații ca separator de mii",
+ "campuri": {
+  "procedura_nr": "RO15151515_2026_PAAPD1604042",
+  "anunt_nr": "CN1102020/04.12.2026",
+  "cpv": "79713000-5",
+  "valoare_estimata": 1066493,
+  "ore_total": 35040,
+  "nr_posturi": 2,
+  "durata_luni": 24,
+  "garantie_participare": 10664.93,
+  "garantie_buna_executie_pct": 5,
+  "valabilitate_oferta_zile": 150,
+  "termen_depunere": "14.12.2026 11:00",
+  "lege_principala": "Legea nr. 99/2016",
+  "autoritate_cif": "RO15151515",
+  "criteriu": "Prețul cel mai scăzut"
+ }
+}
