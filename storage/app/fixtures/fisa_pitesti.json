@@ -1,0 +1,291 @@
+{
+ "campuri": {
+  "autoritate": {
+   "value": "S.N.T.F.C. „CFR Călători” S.A. – S.R.T.F.C. Craiova",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "S.N.T.F.C. „CFR CĂLĂTORI” S.A. – S.R.T.F.C. Craiova"
+  },
+  "autoritate_adresa": {
+   "value": "B-dul Dacia nr. 221, Craiova",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "B-dul Dacia nr. 221, Craiova"
+  },
+  "autoritate_cif": {
+   "value": "RO11054545",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "CIF RO11054545"
+  },
+  "obiect": {
+   "value": "Servicii de Pază la Depoul CF Pitești – SRTFC Craiova",
+   "doc": "03_Propunere_Financiara.pdf",
+   "page": 2,
+   "quote": "Obiectul contractului: Servicii de Pază la Depoul CF Pitești – SRTFC Craiova"
+  },
+  "obiect_scurt": {
+   "value": "Servicii de Pază Depoul CF Pitești",
+   "doc": null,
+   "page": null,
+   "quote": null
+  },
+  "cpv": {
+   "value": "79713000-5",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 1,
+   "quote": "Cod CPV: 79713000-5"
+  },
+  "cpv_denumire": {
+   "value": "Servicii de pază (Rev.2)",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 1,
+   "quote": "79713000-5 – Servicii de pază (Rev.2)"
+  },
+  "procedura_tip": {
+   "value": "Licitație deschisă, online",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 1,
+   "quote": "Procedură: Licitație deschisă, online"
+  },
+  "procedura_nr": {
+   "value": "RO11054545_2026_PAAPD1584008 (15/2026)",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 1,
+   "quote": "Nr. procedură: RO11054545_2026_PAAPD1584008 (15/2026)"
+  },
+  "anunt_nr": {
+   "value": "CN1094326/10.07.2026",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 1,
+   "quote": "Anunț de participare nr. CN1094326/10.07.2026"
+  },
+  "caiet_nr": {
+   "value": "CV6/2/1211/06.07.2026",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 1,
+   "quote": "Caiet de sarcini nr. CV6/2/1211/06.07.2026"
+  },
+  "legislatie": {
+   "value": "Legea nr. 99/2016, Legea nr. 101/2016, HG nr. 394/2016, Legea nr. 333/2003",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "Legea nr. 99/2016 (sectorial) + HG nr. 394/2016 + Legea nr. 101/2016 + Legea nr. 333/2003"
+  },
+  "lege_principala": {
+   "value": "Legea nr. 99/2016",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "Legea nr. 99/2016 (sectorial)"
+  },
+  "criteriu": {
+   "value": "Prețul cel mai scăzut",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "PREȚUL CEL MAI SCĂZUT"
+  },
+  "valoare_estimata": {
+   "value": "524374.00",
+   "doc": "03_Propunere_Financiara.pdf",
+   "page": 1,
+   "quote": "Valoarea estimată a contractului (plafon) este de 524.374 lei fără TVA"
+  },
+  "ore_total": {
+   "value": "17520",
+   "doc": "03_Propunere_Financiara.pdf",
+   "page": 1,
+   "quote": "pentru toate cele 17.520 ore/an (2 posturi × 8.760 ore)"
+  },
+  "nr_posturi": {
+   "value": "2",
+   "doc": "03_Propunere_Financiara.pdf",
+   "page": 1,
+   "quote": "2 posturi × 8.760 ore"
+  },
+  "durata_luni": {
+   "value": "12",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "Durată contract 12 luni"
+  },
+  "garantie_participare": {
+   "value": "5243.00",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "Garanție de participare 5.243 lei (1%)"
+  },
+  "garantie_valabilitate_zile": {
+   "value": "120",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "valabilă 120 zile de la termenul-limită"
+  },
+  "garantie_buna_executie_pct": {
+   "value": "10",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "Garanție de bună execuție 10% din valoarea contractului fără TVA"
+  },
+  "valabilitate_oferta_zile": {
+   "value": "120",
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "Valabilitate ofertă 120 zile"
+  },
+  "termen_clarificari": {
+   "value": null,
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "Clarificări se pot cere cu 18 zile înainte de termen"
+  },
+  "termen_depunere": {
+   "value": null,
+   "doc": "00_Ghid_Completare_Depunere.pdf",
+   "page": 1,
+   "quote": "conform Anunțului de participare CN1094326 din S.E.A.P. – A SE VERIFICA DATA/ORA EXACTĂ în S.E.A.P."
+  },
+  "interventie_minute": {
+   "value": "5",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 5,
+   "quote": "timp de intervenție de maximum 5 minute"
+  },
+  "interventie_zona": {
+   "value": "municipiului Pitești",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 5,
+   "quote": "echipaje mobile de intervenție care acționează pe raza municipiului Pitești"
+  },
+  "politie_competenta": {
+   "value": "Poliția Transporturi Feroviare / Inspectoratul TF Craiova",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 7,
+   "quote": "Poliția Transporturi Feroviare / Inspectoratul TF Craiova"
+  },
+  "um": {
+   "value": "Oră/agent",
+   "doc": "03_Propunere_Financiara.pdf",
+   "page": 4,
+   "quote": "Pază Oră/agent"
+  },
+  "serviciu_denumire": {
+   "value": "Pază",
+   "doc": "03_Propunere_Financiara.pdf",
+   "page": 4,
+   "quote": "Pază Oră/agent"
+  },
+  "obiectiv_denumire": {
+   "value": "Depoul CF Pitești",
+   "doc": "01_Propunere_Tehnica.pdf",
+   "page": 1,
+   "quote": "Servicii de Pază la Depoul CF Pitești"
+  }
+ },
+ "posturi": [
+  {
+   "nume": "Postul 1",
+   "tip": "Fix – control acces, la poarta principală",
+   "program": "24/24 h, 365 zile",
+   "rol": "Controlul accesului persoanelor și mijloacelor de transport; supravegherea clădirii administrative și a porților A și B.",
+   "atributii": [
+    "controlul accesului pe bază de legitimație vizată sau tabel nominal",
+    "controlul bagajelor",
+    "registrul de vizitatori și autovehicule",
+    "gestionarea cheilor porților A și B"
+   ]
+  },
+  {
+   "nume": "Postul 2",
+   "tip": "Mobil – patrulare pe itinerar stabilit",
+   "program": "24/24 h, 365 zile",
+   "rol": "Supravegherea zonei rezervoarelor de motorină, a procesului de alimentare, a zonei de remizare a locomotivelor și a punctelor vulnerabile.",
+   "atributii": [
+    "prevenirea sustragerilor de carburanți și materiale",
+    "supravegherea liniilor 7–35",
+    "pânde în locurile pretabile sustragerilor",
+    "supravegherea porțiunii de 180 m fără gard"
+   ]
+  }
+ ],
+ "cerinte": [
+  {
+   "cerinta": "Amplasament",
+   "referinta": "Cap. I",
+   "cheie": "amplasament"
+  },
+  {
+   "cerinta": "Obiectul caietului de sarcini",
+   "referinta": "Cap. II",
+   "cheie": "obiectivele serviciului"
+  },
+  {
+   "cerinta": "Precizarea obiectivelor",
+   "referinta": "Cap. III",
+   "cheie": "materialului rulant"
+  },
+  {
+   "cerinta": "Condiții minime pentru realizarea scopului propus (intervenție în max. 5 minute)",
+   "referinta": "Cap. IV",
+   "cheie": "5 minute"
+  },
+  {
+   "cerinta": "Condiții de calitate și verificare a prestației",
+   "referinta": "Cap. VI",
+   "cheie": "diminuare"
+  },
+  {
+   "cerinta": "Alte precizări (SSM, SU, mediu, GDPR)",
+   "referinta": "Cap. VIII",
+   "cheie": "Regulamentul UE 2016/679"
+  },
+  {
+   "cerinta": "Verificarea sobrietății la intrarea în tură",
+   "referinta": "Cap. IV",
+   "cheie": "sobrietate"
+  },
+  {
+   "cerinta": "Riscurile Prestatorului",
+   "referinta": "Cap. XI",
+   "cheie": "Managementul riscurilor"
+  }
+ ],
+ "grila_diminuare": [
+  {
+   "procent": "– 5%",
+   "situatie": "pentru fiecare agent care părăsește nejustificat postul sau are comportament necorespunzător"
+  },
+  {
+   "procent": "– 10%",
+   "situatie": "pentru fiecare post de pază sau control neacoperit cu personal în timpul programului"
+  },
+  {
+   "procent": "– 5%",
+   "situatie": "pentru fiecare agent cu ținută necorespunzătoare (uniformă lipsă/incompletă, fără ecuson)"
+  },
+  {
+   "procent": "– 5%",
+   "situatie": "pentru fiecare agent fără dotarea conform legii"
+  },
+  {
+   "procent": "– 10%",
+   "situatie": "pentru neprezentarea echipajului mobil în maximum 5 minute de la solicitare"
+  },
+  {
+   "procent": "– 10%",
+   "situatie": "pentru fiecare agent depistat sub influența băuturilor alcoolice"
+  },
+  {
+   "procent": "– 5%",
+   "situatie": "pentru fiecare neregulă privind accesul fără documente, comerț ambulant, cerșetorie"
+  }
+ ],
+ "cerinte_calificare": [
+  "Licență de funcționare I.G.P.R. conform Legii nr. 333/2003",
+  "Regulament de organizare și funcționare a dispeceratului, cu anexa 1B",
+  "Lista principalelor servicii prestate în ultimii 3 ani"
+ ],
+ "observatii": [
+  "Valoarea estimată a fost recalculată prin Răspunsul la clarificări pe baza salariului minim de 4.325 lei/lună (HG 146/2026).",
+  "Termenul exact de depunere nu apare în documentele încărcate; se verifică în anunțul CN1094326 din SEAP."
+ ]
+}

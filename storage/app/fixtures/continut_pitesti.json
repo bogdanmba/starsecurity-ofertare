@@ -1,0 +1,32 @@
+{
+ "amplasament": "Depoul CF Pitești, unitate a S.N.T.F.C. CFR Călători S.A. – S.R.T.F.C. Craiova, se află în partea de sud a municipiului Pitești, în cartierul Prundu, între km 106+960 și km 108+960 ai liniei Pitești–București, și ocupă aproximativ 3,2 ha. Incinta are împrejmuire din prefabricate de beton de 1,70 m și se învecinează la sud cu cartierul Prundu, la nord cu Stația CF Pitești, la est cu un operator industrial, iar la vest cu Bulevardul Petrochimiștilor. Activitatea principală a depoului este repararea locomotivelor Diesel. Paza acoperă pavilionul administrativ, clădirea turei, cele două remize cu atelierele anexe, magazia de piese, depozitul de oxigen și carbid, cele trei rezervoare de motorină de câte 700 mc, magazia de uleiuri, stația de alimentare, depozitele de fier vechi și de material mărunt de cale, casieria, precum și materialul rulant staționat pe liniile 7–35.",
+ "vulnerabilitati": [
+  "Porțiunea de circa 180 m neîmprejmuită din nord-est – risc ridicat de acces neautorizat și sustrageri; se include în itinerarul postului mobil, cu supraveghere sporită pe timp de noapte.",
+  "Zona rezervoarelor de motorină, a stației de alimentare și a magaziei de uleiuri – risc de sustragere de carburanți și de incendiu; se asigură patrulare permanentă și proceduri PSI dedicate.",
+  "Depozitul de oxigen și carbid – risc de explozie; se aplică un consemn particular și interdicția oricărei surse de foc deschis.",
+  "Laturile de est și de vest ale perimetrului – vizibilitate redusă noaptea; se verifică iluminatul și se intensifică patrularea pentru a descuraja sustragerile peste gard.",
+  "Materialul rulant și depozitele de metale feroase și neferoase – ținte frecvente; se includ în traseele de patrulare și în pânde."
+ ],
+ "obiective": [
+  "integritatea materialului rulant (locomotive, automotoare, vagoane) și a clădirilor din incintă;",
+  "prevenirea sustragerilor de motorină, uleiuri, piese și materiale feroase sau neferoase;",
+  "paza bunurilor și a persoanelor aflate în incintă;",
+  "controlul accesului persoanelor și al autovehiculelor la intrare și la ieșire;",
+  "prevenirea și limitarea pagubelor produse prin infracțiuni sau contravenții, în cooperare cu Poliția Transporturi Feroviare."
+ ],
+ "consemne": [
+  "Postul nr. 1 – Control acces: agentul permite intrarea personalului numai cu legitimație vizată la zi sau pe baza tabelului nominal aprobat, verifică bagajele la intrare și la ieșire, înregistrează vizitatorii și autovehiculele, verifică documentele care însoțesc bunurile scoase din incintă și ține evidența cheilor porților A și B.",
+  "Postul nr. 2 – Mobil: agentul patrulează permanent pe itinerarul din planul de pază, cu accent pe zona rezervoarelor și a stației de alimentare, pe liniile de remizare 7–35 și pe porțiunea neîmprejmuită din nord-est; execută pânde în locurile expuse sustragerilor și nu permite scoaterea de materiale fără forme legale."
+ ],
+ "normare_text": "fiecare post funcționează 24 h/zi × 365 zile = 8.760 ore/an, adică 17.520 ore/an pentru cele 2 posturi, în ture succesive, cu sobrietate verificată la intrarea în tură.",
+ "f2_capitole": [
+  "Cap. 2 – Înțelegerea obiectului și a obiectivului păzit",
+  "Cap. 2 și Cap. 3",
+  "Cap. 3 – Obiectivele serviciului de pază",
+  "Cap. 4–9 și Cap. 7 – Dispecerat și intervenție rapidă",
+  "Cap. 12 – Cooperarea cu beneficiarul și controlul calității",
+  "Cap. 10 – SSM, SU, mediu și protecția datelor",
+  "Cap. 5 – Resurse umane (verificarea la intrarea în serviciu)",
+  "Cap. 13 – Managementul riscurilor Prestatorului"
+ ]
+}
