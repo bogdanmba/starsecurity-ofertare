@@ -4,8 +4,8 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { getJson, lei, postJson } from '@/lib/http';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { AlertTriangle, CheckCircle2, Download, FileText, LoaderCircle, Plus, RefreshCw, Trash2, XCircle } from 'lucide-vue-next';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { AlertTriangle, ArrowRight, CheckCircle2, Download, FileText, LoaderCircle, Plus, RefreshCw, Trash2, XCircle } from 'lucide-vue-next';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 interface Camp {
     value: string | null;
@@ -253,6 +253,87 @@ const costAi = computed(() => {
         : null;
 });
 const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok: 'text-green-700' };
+
+// Linkuri „Mergi la …” din verificări: tabul și locul exact unde se corectează problema.
+type Tinta = { eticheta: string; tab?: typeof tab.value; id?: string; url?: string };
+const sectiuniText: [RegExp, string, string][] = [
+    [/amplasament/i, 'amplasament', 'Amplasament'],
+    [/vulnerabil/i, 'vulnerabilitati', 'Puncte vulnerabile'],
+    [/obiectivele/i, 'obiective', 'Obiectivele serviciului'],
+    [/posturile/i, 'posturi', 'Posturi'],
+    [/consemn/i, 'consemne', 'Consemne'],
+    [/normare/i, 'normare_text', 'Program și normare'],
+    [/formularul 2|cerin/i, 'cerinte', 'Formularul 2'],
+];
+const campProfil: Record<string, string> = {
+    firma_denumire: 'denumire',
+    firma_cui: 'cui',
+    firma_orc: 'orc',
+    firma_sediu: 'sediu',
+    firma_reprezentant: 'reprezentant',
+    firma_functie: 'functie',
+    firma_iban: 'iban',
+    firma_banca: 'banca',
+    firma_email: 'email',
+    firma_telefon: 'telefon',
+    firma_caen: 'caen',
+    firma_licenta_igpr: 'licenta_igpr',
+    firma_licenta_ancom: 'licenta_ancom',
+    firma_prezentare: 'prezentare',
+    firma_acoperire: 'acoperire',
+    persoane_decizie: 'persoane_decizie',
+};
+const laCamp = (k: string): Tinta => ({ eticheta: k, tab: 'fisa', id: 'camp-' + k });
+const laPret: Tinta = { eticheta: 'Calculatorul de preț', tab: 'pret', id: 'sect-pret' };
+function tinte(v: Verificare): Tinta[] {
+    if (v.nivel === 'ok') return [];
+    const lista = (v.detaliu ?? '')
+        .split(/,\s*|;\s*/)
+        .map((x) =>
+            x
+                .replace(/\s*\(\d+ documente\)|\..*$/g, '')
+                .replace(/^\$\{|\}$/g, '')
+                .trim(),
+        )
+        .filter(Boolean);
+    const c = v.cod;
+    if (c === 'campuri_goale' || c === 'neconfirmate') return lista.filter((k) => k in props.campuri).map(laCamp);
+    if (c === 'texte')
+        return sectiuniText.filter(([re]) => re.test(v.detaliu)).map(([, id, et]) => ({ eticheta: et, tab: 'continut' as const, id: 'sect-' + id }));
+    if (c === 'spatii_text' || c === 'copiere') return [{ eticheta: 'Textele propunerii tehnice', tab: 'continut', id: 'sect-amplasament' }];
+    if (c === 'cerinte') return [{ eticheta: 'Formularul 2', tab: 'continut', id: 'sect-cerinte' }];
+    if (['pret_lipsa', 'peste_plafon', 'sub_minim', 'sub_complet', 'total', 'total_peste'].includes(c)) return [laPret];
+    if (c === 'termen') return [laCamp('termen_depunere')];
+    if (c === 'garantie') return [laCamp('garantie_participare'), laCamp('garantie_valabilitate_zile')];
+    if (c === 'consecventa') return [laCamp('procedura_nr')];
+    if (c.startsWith('doc_')) return [{ eticheta: 'Documentele firmei', url: route('profil.edit') + '#documente' }];
+    if (c.startsWith('regula_')) {
+        const camp = (v.detaliu ?? '').split(':')[0].trim();
+        const t: Tinta[] = camp in props.campuri ? [laCamp(camp)] : ['pret_unitar', 'plafon_orar', 'valoare_totala'].includes(camp) ? [laPret] : [];
+        return [...t, { eticheta: 'Regula (Configurare → Verificări)', url: route('configurare.verificari') }];
+    }
+    if (c === 'necompletate') {
+        const t: Tinta[] = [];
+        for (const k of lista) {
+            if (k in props.campuri) t.push(laCamp(k));
+            else if (campProfil[k]) t.push({ eticheta: k, url: route('profil.edit') + '#profil-' + campProfil[k] });
+        }
+        if (!t.length) t.push({ eticheta: 'Profilul firmei', url: route('profil.edit') });
+        return t.slice(0, 12);
+    }
+    return [];
+}
+async function mergi(t: Tinta) {
+    if (t.url) return router.visit(t.url);
+    tab.value = t.tab!;
+    await nextTick();
+    const el = t.id ? document.getElementById(t.id) : null;
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('ring-2', 'ring-red-400', 'rounded-md');
+    setTimeout(() => el.classList.remove('ring-2', 'ring-red-400'), 2500);
+    (el.querySelector('input, textarea') as HTMLElement | null)?.focus({ preventScroll: true });
+}
 </script>
 
 <template>
@@ -373,6 +454,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                             <tbody>
                                 <tr
                                     v-for="(desc, k) in campuri"
+                                    :id="'camp-' + k"
                                     :key="k"
                                     class="border-t align-top"
                                     :class="critice.includes(k) && !fisaForm.fisa[k]?.confirmed ? 'bg-amber-50' : ''"
@@ -422,7 +504,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                         cu câmpurile din fișă deja completate; ce e între [ ] completezi tu.
                     </p>
                     <template v-for="sect in ['amplasament']" :key="sect">
-                        <div class="flex items-center gap-2 text-sm">
+                        <div id="sect-amplasament" class="flex items-center gap-2 text-sm">
                             <span class="font-medium">Amplasamentul și caracteristicile obiectivului (2.1)</span>
                             <Button
                                 variant="outline"
@@ -447,7 +529,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                         </div>
                         <textarea v-model="continutForm.amplasament" rows="7" class="rounded-md border bg-transparent p-2 text-sm" />
                     </template>
-                    <div v-for="l in listeContinut" :key="l" class="grid gap-2 text-sm">
+                    <div v-for="l in listeContinut" :id="'sect-' + l" :key="l" class="grid gap-2 text-sm">
                         <div class="flex items-center gap-2">
                             <span class="font-medium">{{ titluLista[l] }}</span>
                             <Button variant="outline" size="sm" class="ml-auto" @click="bibliotecaDeschisa = bibliotecaDeschisa === l ? null : l"
@@ -474,7 +556,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                         <Button variant="outline" size="sm" class="w-fit" @click="continutForm[l].push('')"><Plus class="size-4" /> Adaugă</Button>
                     </div>
                     <div class="grid gap-1 text-sm">
-                        <div class="flex items-center gap-2">
+                        <div id="sect-normare_text" class="flex items-center gap-2">
                             <span class="font-medium">Program și normare (4.1)</span>
                             <Button
                                 variant="outline"
@@ -500,7 +582,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                         ><span class="font-medium">Informații confidențiale (Formular 3) – decizie umană</span>
                         <Input v-model="continutForm.informatii_confidentiale"
                     /></label>
-                    <div class="grid gap-2 text-sm">
+                    <div id="sect-posturi" class="grid gap-2 text-sm">
                         <span class="font-medium">Posturile de pază (tabelul 4.1)</span>
                         <div
                             v-for="(p, i) in continutForm.posturi"
@@ -528,7 +610,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                             ><Plus class="size-4" /> Adaugă post</Button
                         >
                     </div>
-                    <div class="grid gap-2 text-sm">
+                    <div id="sect-cerinte" class="grid gap-2 text-sm">
                         <span class="font-medium">Formularul 2 – cerință din caiet → capitolul din propunere</span>
                         <div
                             v-for="(c, i) in continutForm.cerinte"
@@ -560,7 +642,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
             </section>
 
             <!-- 4. Preț -->
-            <section v-if="tab === 'pret'" class="grid gap-6 lg:grid-cols-2">
+            <section v-if="tab === 'pret'" id="sect-pret" class="grid gap-6 lg:grid-cols-2">
                 <div class="flex flex-col gap-2">
                     <h3 class="font-medium">Parametrii costului (pe oră de pază)</h3>
                     <div v-for="(et, k) in etichetaParam" :key="k" class="grid grid-cols-[1fr_8rem_7rem] items-center gap-2 text-sm">
@@ -644,6 +726,17 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                                 class="mr-1 inline size-4"
                             /><CheckCircle2 v-else class="mr-1 inline size-4" /> {{ v.titlu
                             }}<span v-if="v.detaliu" class="text-muted-foreground"> – {{ v.detaliu }}</span>
+                            <span v-if="tinte(v).length" class="ml-1 inline-flex flex-wrap gap-1 align-middle">
+                                <button
+                                    v-for="t in tinte(v)"
+                                    :key="t.eticheta"
+                                    type="button"
+                                    class="border-current/30 inline-flex items-center gap-0.5 rounded border px-1.5 text-xs hover:bg-muted"
+                                    @click="mergi(t)"
+                                >
+                                    <ArrowRight class="size-3" />{{ t.eticheta }}
+                                </button>
+                            </span>
                         </li>
                     </ul>
                 </div>
@@ -672,6 +765,17 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                                 class="mr-1 inline size-4"
                             /><CheckCircle2 v-else class="mr-1 inline size-4" /> {{ v.titlu
                             }}<span v-if="v.detaliu" class="text-muted-foreground"> – {{ v.detaliu }}</span>
+                            <span v-if="tinte(v).length" class="ml-1 inline-flex flex-wrap gap-1 align-middle">
+                                <button
+                                    v-for="t in tinte(v)"
+                                    :key="t.eticheta"
+                                    type="button"
+                                    class="border-current/30 inline-flex items-center gap-0.5 rounded border px-1.5 text-xs hover:bg-muted"
+                                    @click="mergi(t)"
+                                >
+                                    <ArrowRight class="size-3" />{{ t.eticheta }}
+                                </button>
+                            </span>
                         </li>
                     </ul>
                 </div>
