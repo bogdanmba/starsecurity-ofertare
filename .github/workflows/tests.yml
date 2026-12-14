@@ -18,10 +18,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Install LibreOffice and poppler (PDF conversion and text extraction)
+      - name: Install LibreOffice, poppler and Tesseract (PDF conversion, text extraction, OCR)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends poppler-utils libreoffice-writer-nogui
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils tesseract-ocr libreoffice-writer-nogui
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2

@@ -111,7 +111,7 @@ class LicitatiiController extends Controller
                 'pachet_generat_la' => $t->pachet_generat_la?->timezone('Europe/Bucharest')->format('d.m.Y H:i'),
                 'ai_usage' => $t->ai_usage,
                 'set' => $t->templateSet?->nume,
-                'fisiere' => $t->files->map(fn ($f) => ['id' => $f->id, 'nume' => $f->nume_original, 'pagini' => $f->pagini, 'scanat' => $f->scanat]),
+                'fisiere' => $t->files->map(fn ($f) => ['id' => $f->id, 'nume' => $f->nume_original, 'pagini' => $f->pagini, 'scanat' => $f->scanat, 'ocr' => $f->ocr]),
             ],
             'campuri' => Campuri::descrieri(),
             'critice' => config('ofertare.campuri_critice'),

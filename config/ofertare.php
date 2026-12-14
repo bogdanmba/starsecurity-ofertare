@@ -74,4 +74,16 @@ return [
     'storage_disk' => env('OFERTARE_DISK', 'local'),
     'soffice' => env('OFERTARE_SOFFICE', 'soffice'),
     'pdftotext' => env('OFERTARE_PDFTOTEXT', 'pdftotext'),
+    'pdftoppm' => env('OFERTARE_PDFTOPPM', 'pdftoppm'),
+    'tesseract' => env('OFERTARE_TESSERACT', 'tesseract'),
+
+    // OCR pentru PDF-urile scanate (majoritatea caietelor de sarcini din SEAP sunt scanate).
+    // Cere Tesseract cu limba română (ron) și pdftoppm (poppler).
+    'ocr' => [
+        'activ' => env('OFERTARE_OCR', true),
+        'limba' => env('OFERTARE_OCR_LIMBA', 'ron'),
+        'dpi' => (int) env('OFERTARE_OCR_DPI', 200),
+        // folderul cu ron.traineddata (inclus în aplicație)
+        'tessdata' => env('OFERTARE_TESSDATA', resource_path('tessdata')),
+    ],
 ];

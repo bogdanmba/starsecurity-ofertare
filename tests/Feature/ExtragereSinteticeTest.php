@@ -3,6 +3,8 @@
 use App\Models\TemplateSet;
 use App\Models\Tender;
 use App\Models\User;
+use App\Services\Ofertare\ExtractorReguli;
+use App\Services\Ofertare\ExtractorText;
 use Database\Seeders\OfertareSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
@@ -19,8 +21,8 @@ it('extrage corect câmpurile din documentația sintetică (fără AI)', functio
 
     foreach ($r['seturi'] as $set) {
         if ($set['scanate']) {
-            // fără AI, un document scanat nu se poate citi: trebuie doar semnalat
-            expect($set['corecte'])->toBe(0);
+            // fără OCR și fără AI, un document scanat nu se poate citi: trebuie doar semnalat
+            expect(ExtractorText::ocrDisponibil())->toBeFalse()->and($set['corecte'])->toBe(0);
 
             continue;
         }
@@ -41,4 +43,30 @@ it('valorile din clarificări au prioritate și sunt semnalate', function () {
     expect((float) $t->field('valoare_estimata'))->toBe(331272.0)
         ->and($t->fisa['valoare_estimata']['doc'])->toContain('clarificari')
         ->and(implode(' ', $t->continut['observatii']))->toContain('Luate din clarificări');
+});
+
+it('citește prin OCR un PDF scanat și reține rezultatul', function () {
+    if (! ExtractorText::ocrDisponibil()) {
+        $this->markTestSkipped('Tesseract sau pdftoppm lipsesc');
+    }
+    $pdf = collect(glob(base_path('tests/sintetice/07_document_scanat/*.pdf')))->first();
+    $r = app(ExtractorText::class)->extrage($pdf);
+
+    expect($r['scanat'])->toBeTrue()
+        ->and($r['ocr'])->toBeTrue()
+        ->and($r['text'])->toContain('RO36363636_2026_PAAPD1607007')
+        ->and(glob(storage_path('app/cache-ocr/'.sha1_file($pdf).'-*.txt')))->not->toBeEmpty();
+});
+
+it('nu ia pragurile din textul legal drept valoare estimată sau durată', function () {
+    $this->seed(OfertareSeeder::class);
+    $t = Tender::create(['titlu' => 'x', 'template_set_id' => TemplateSet::value('id')]);
+    $t->files()->create(['nume_original' => 'Fisa de date.pdf', 'path' => 'x', 'pagini' => 1, 'text' => "achizițiile a căror valoare estimată este mai mică sau egală cu 40.000.000 lei fără TVA\n"
+        ."forța majoră care durează o perioadă mai mare de 6 luni\n"
+        ."Valoarea estimată a achiziției este de 1.141.200 lei fără TVA.\n"
+        .'Durata prestării serviciilor: 1 ianuarie – 31 decembrie 2027']);
+    $c = app(ExtractorReguli::class)->extrage($t->load('files'))['campuri'];
+
+    expect((float) $c['valoare_estimata']['value'])->toBe(1141200.0)
+        ->and($c['durata_luni']['value'])->toBe('12');
 });

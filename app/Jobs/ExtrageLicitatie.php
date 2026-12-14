@@ -33,13 +33,14 @@ class ExtrageLicitatie implements ShouldQueue
             if ($f->text !== null) {
                 continue;
             }
+            $t->update(['etapa_lucru' => 'Citesc '.$f->nume_original.'…']);
             $r = $text->extrage($disk->path($f->path));
             $pdfRel = null;
             if ($r['pdf'] !== $disk->path($f->path)) {
                 $pdfRel = $f->path.'.pdf';
                 $disk->put($pdfRel, file_get_contents($r['pdf']));
             }
-            $f->update(['text' => $r['text'], 'pagini' => $r['pagini'], 'scanat' => $r['scanat'], 'pdf_path' => $pdfRel]);
+            $f->update(['text' => $r['text'], 'pagini' => $r['pagini'], 'scanat' => $r['scanat'], 'ocr' => $r['ocr'] ?? false, 'pdf_path' => $pdfRel]);
         }
         $t->load('files');
 
@@ -56,9 +57,16 @@ class ExtrageLicitatie implements ShouldQueue
             'observatii' => $extras['observatii'] ?? [],
             'metoda' => $cuAi ? 'ai' : 'reguli',
         ];
-        if (! $cuAi && ($scanate = $t->files->where('scanat', true)->pluck('nume_original'))->isNotEmpty()) {
-            $t->continut = array_merge($t->continut, ['observatii' => array_merge($t->continut['observatii'],
-                ['Documente scanate, fără text, care nu pot fi citite fără AI: '.$scanate->implode(', ').'.'])]);
+        $scanate = $t->files->where('scanat', true);
+        $observatii = [];
+        if ($citite = $scanate->where('ocr', true)->pluck('nume_original')->all()) {
+            $observatii[] = 'Documente scanate, citite prin OCR (cifrele și diacriticele pot fi citite greșit; compară cu documentul): '.implode(', ', $citite).'.';
+        }
+        if (! $cuAi && ($necitite = $scanate->where('ocr', false)->pluck('nume_original')->all())) {
+            $observatii[] = 'Documente scanate, fără text, care nu pot fi citite fără AI sau OCR: '.implode(', ', $necitite).'.';
+        }
+        if ($observatii) {
+            $t->continut = array_merge($t->continut, ['observatii' => array_merge($t->continut['observatii'], $observatii)]);
         }
         if ($obiect = $t->field('obiect_scurt')) {
             $t->titlu = $obiect;

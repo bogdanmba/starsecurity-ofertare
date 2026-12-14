@@ -66,7 +66,8 @@ class OfertareEvalueaza extends Command
                     $randuri[] = [$camp, (string) $corect, (string) ($gasit ?? '—'), $bun ? 'DA' : ($gasit === null || $gasit === '' ? 'lipsă' : 'GREȘIT'),
                         ($t->fisa[$camp]['doc'] ?? '').(isset($t->fisa[$camp]['page']) ? ' p.'.$t->fisa[$camp]['page'] : '')];
                 }
-                $scanate = $t->files->where('scanat', true)->pluck('nume_original')->all();
+                $scanate = $t->files->where('scanat', true)->where('ocr', false)->pluck('nume_original')->all();
+                $ocr = $t->files->where('ocr', true)->pluck('nume_original')->all();
                 $eroare = $t->eroare;
                 Storage::disk(config('ofertare.storage_disk'))->deleteDirectory('licitatii/'.$t->id);
             } finally {
@@ -77,11 +78,14 @@ class OfertareEvalueaza extends Command
             $totalOk += $ok;
             $totalCampuri += $n;
             $rezultate[] = ['set' => basename($dir), 'descriere' => $asteptat['descriere'] ?? '', 'corecte' => $ok, 'total' => $n,
-                'secunde' => round(microtime(true) - $start, 1), 'scanate' => $scanate, 'eroare' => $eroare, 'campuri' => $randuri];
+                'secunde' => round(microtime(true) - $start, 1), 'scanate' => $scanate, 'ocr' => $ocr, 'eroare' => $eroare, 'campuri' => $randuri];
 
             $this->newLine();
             $this->info(sprintf('%s – %d/%d corecte (%.1f s)', basename($dir), $ok, $n, microtime(true) - $start));
             $this->line('  '.($asteptat['descriere'] ?? ''));
+            if ($ocr) {
+                $this->line('  Citite prin OCR: '.implode(', ', $ocr));
+            }
             if ($scanate) {
                 $this->warn('  Scanate (fără text): '.implode(', ', $scanate));
             }

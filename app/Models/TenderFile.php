@@ -13,7 +13,7 @@ class TenderFile extends Model
 
     protected function casts(): array
     {
-        return ['scanat' => 'boolean'];
+        return ['scanat' => 'boolean', 'ocr' => 'boolean'];
     }
 
     public function tender(): BelongsTo

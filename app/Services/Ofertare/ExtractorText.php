@@ -11,13 +11,18 @@ use Smalot\PdfParser\Parser;
  * Scoate textul din documentația licitației, pagină cu pagină (separator \f),
  * ca AI-ul să poată indica pagina-sursă a fiecărei valori.
  * DOCX/DOC/ODT/RTF se convertesc întâi în PDF cu LibreOffice, ca paginile să corespundă.
- * Un PDF scanat (fără text) se marchează, iar la extragere se trimite AI-ului ca PDF.
+ * Un PDF scanat (fără text) se marchează. Dacă Tesseract e instalat, paginile fără text se citesc
+ * prin OCR (rezultatul se păstrează în cache, după conținutul fișierului); cu AI, PDF-ul scanat
+ * se trimite oricum și ca imagine.
  */
 class ExtractorText
 {
     public const EXTENSII = ['pdf', 'docx', 'doc', 'odt', 'rtf'];
 
-    /** @return array{text: string, pagini: int, scanat: bool} */
+    /** Sub atâtea caractere (fără spații), pagina e considerată imagine. */
+    private const MIN_CARACTERE_PAGINA = 40;
+
+    /** @return array{text: string, pagini: int, scanat: bool, ocr: bool, pdf: string} */
     public function extrage(string $path): array
     {
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -43,9 +48,80 @@ class ExtractorText
         $pagini = substr_count($text, "\f") + 1;
         $caractere = mb_strlen(preg_replace('/\s+/u', '', $text));
         // Sub ~40 de caractere pe pagină: aproape sigur scanat.
-        $scanat = $caractere < 40 * $pagini;
+        $scanat = $caractere < self::MIN_CARACTERE_PAGINA * $pagini;
+        $ocr = false;
+        if ($scanat && self::ocrDisponibil()) {
+            $text = $this->cuOcr($pdf, explode("\f", $text));
+            $ocr = true;
+        }
 
-        return ['text' => $text, 'pagini' => $pagini, 'scanat' => $scanat, 'pdf' => $pdf];
+        return ['text' => $text, 'pagini' => $pagini, 'scanat' => $scanat, 'ocr' => $ocr, 'pdf' => $pdf];
+    }
+
+    public static function ocrDisponibil(): bool
+    {
+        return (bool) config('ofertare.ocr.activ') && Binare::exista('tesseract') && Binare::exista('pdftoppm', '-v');
+    }
+
+    /** Folderul cu datele de limbă, dacă are toate limbile cerute (altfel Tesseract își folosește folderul lui). */
+    private static function tessdata(string $limba): ?string
+    {
+        $dir = (string) config('ofertare.ocr.tessdata');
+        foreach (explode('+', $limba) as $l) {
+            if ($dir === '' || ! is_file($dir.'/'.$l.'.traineddata')) {
+                return null;
+            }
+        }
+
+        return $dir;
+    }
+
+    /**
+     * OCR pe paginile fără text (celelalte rămân cum le-a dat pdftotext).
+     * Durează ~1–2 s pe pagină, așa că rezultatul se păstrează după hash-ul fișierului.
+     *
+     * @param  list<string>  $pagini  textul existent, pe pagini
+     */
+    private function cuOcr(string $pdf, array $pagini): string
+    {
+        $limba = (string) config('ofertare.ocr.limba');
+        $cache = storage_path('app/cache-ocr/'.sha1_file($pdf).'-'.preg_replace('/\W/', '', $limba).'.txt');
+        if (is_file($cache)) {
+            return (string) file_get_contents($cache);
+        }
+
+        $dir = sys_get_temp_dir().'/ocr-'.bin2hex(random_bytes(4));
+        @mkdir($dir, 0775, true);
+        try {
+            foreach ($pagini as $i => $textPagina) {
+                if (mb_strlen(preg_replace('/\s+/u', '', $textPagina)) >= self::MIN_CARACTERE_PAGINA) {
+                    continue;
+                }
+                $nr = $i + 1;
+                $png = $dir.'/p'.$nr;
+                $r = Process::timeout(120)->run([config('ofertare.pdftoppm'), '-r', (string) config('ofertare.ocr.dpi'),
+                    '-gray', '-png', '-singlefile', '-f', (string) $nr, '-l', (string) $nr, $pdf, $png]);
+                if (! $r->successful() || ! is_file($png.'.png')) {
+                    continue;
+                }
+                $r = Process::timeout(180)->run(array_merge(
+                    [config('ofertare.tesseract'), $png.'.png', 'stdout', '-l', $limba],
+                    self::tessdata($limba) ? ['--tessdata-dir', self::tessdata($limba)] : [],
+                ));
+                if ($r->successful()) {
+                    $pagini[$i] = trim($r->output());
+                }
+                @unlink($png.'.png');
+            }
+        } finally {
+            @rmdir($dir);
+        }
+
+        $text = implode("\f", $pagini);
+        @mkdir(dirname($cache), 0775, true);
+        file_put_contents($cache, $text);
+
+        return $text;
     }
 
     /** Fără pdftotext (ex. Windows): text pe pagini cu smalot/pdfparser. */
@@ -62,7 +138,14 @@ class ExtractorText
         $text = implode("\f", $pagini ?: ['']);
         $caractere = mb_strlen(preg_replace('/\s+/u', '', $text));
 
-        return ['text' => $text, 'pagini' => max(1, count($pagini)), 'scanat' => $caractere < 40 * max(1, count($pagini)), 'pdf' => $pdf];
+        $scanat = $caractere < self::MIN_CARACTERE_PAGINA * max(1, count($pagini));
+        $ocr = false;
+        if ($scanat && self::ocrDisponibil()) {
+            $text = $this->cuOcr($pdf, $pagini ?: ['']);
+            $ocr = true;
+        }
+
+        return ['text' => $text, 'pagini' => max(1, count($pagini)), 'scanat' => $scanat, 'ocr' => $ocr, 'pdf' => $pdf];
     }
 
     /** Fără LibreOffice: textul DOCX citit cu PhpWord, ca o singură „pagină”. */
@@ -105,7 +188,7 @@ class ExtractorText
             $text = implode("\n", $linii);
         }
 
-        return ['text' => $text, 'pagini' => 1, 'scanat' => mb_strlen(trim($text)) < 40, 'pdf' => $path];
+        return ['text' => $text, 'pagini' => 1, 'scanat' => mb_strlen(trim($text)) < self::MIN_CARACTERE_PAGINA, 'ocr' => false, 'pdf' => $path];
     }
 
     /** Convertește mai multe documente într-o singură pornire LibreOffice (mult mai rapid pe Windows). */

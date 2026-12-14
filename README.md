@@ -26,6 +26,8 @@ Fluxul de aprobare cu roluri, emailul și WhatsApp sunt în etapa 2.
 
 1. Instalează [Laravel Herd](https://herd.laravel.com/windows) (gratuit; aduce PHP, Composer și Node).
    Opțional: [LibreOffice](https://www.libreoffice.org/download/), ca pachetul să conțină și PDF-uri.
+   Recomandat: dublu-click pe `tools\instaleaza-ocr.bat` (o singură dată), care instalează Tesseract și Poppler.
+   Fără ele, PDF-urile scanate (majoritatea caietelor de sarcini din SEAP) nu pot fi citite fără AI.
 2. Dublu-click pe `porneste.bat`. Prima dată instalează dependențele (câteva minute), creează baza de date
    SQLite și afișează **o singură dată** parola contului `ofertare@starsecurity.ro`.
 3. Se deschide http://127.0.0.1:8000. Închide fereastra neagră ca să oprești aplicația.
@@ -36,7 +38,8 @@ Local, extragerea merge prin reguli (fără cheie API); fără LibreOffice, pach
 
 - PHP 8.2+ (extensii: pgsql, zip, xml, mbstring, intl), Composer, Node 20+
 - PostgreSQL 15+ (merge și SQLite pentru test local)
-- `libreoffice` (headless) și `poppler-utils` (`pdftotext`)
+- `libreoffice` (headless), `poppler-utils` (`pdftotext`, `pdftoppm`) și `tesseract-ocr` (OCR pentru PDF-urile scanate;
+  limba română e inclusă în `resources/tessdata`)
 - Redis sau coadă `database` + un `php artisan queue:work` permanent (supervisor/systemd)
 
 ## Instalare
@@ -50,6 +53,15 @@ php artisan migrate --seed          # profilul firmei + setul de șabloane „Pa
 php artisan ofertare:utilizator nume@starsecurity.ro "Nume Prenume"   # conturi noi
 php artisan queue:work --timeout=900
 ```
+
+## Testarea extragerii
+
+`php artisan ofertare:evalueaza <folder>` rulează extragerea pe fiecare subfolder cu documentație și `asteptat.json`
+(valorile corecte, completate de mână) și arată câmp cu câmp ce s-a găsit. Fără AI, implicit; `--ai` folosește cheia API.
+
+- `tests/sintetice` – 10 seturi fictive (generate cu `tools/genereaza_sintetice.py`) + modelul Pitești; rulează și în teste.
+- Documentația reală descărcată de pe licitatiipublice.ro (11 licitații de pază, decembrie 2026) **nu e în repo**
+  (conține nume și date de contact ale funcționarilor); stă local în `automatizare_licitatii\teste\reale`.
 
 ## Autentificare
 

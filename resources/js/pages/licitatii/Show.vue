@@ -20,7 +20,7 @@ interface Licitatie {
     pret_unitar: string | null; verificari: Verificare[] | null; are_pachet: boolean; pachet_generat_la: string | null;
     aprobat: string | null; comentariu_respingere: string | null;
     ai_usage: { input_tokens: number; output_tokens: number; apeluri: number } | null; set: string | null;
-    fisiere: { id: number; nume: string; pagini: number | null; scanat: boolean }[];
+    fisiere: { id: number; nume: string; pagini: number | null; scanat: boolean; ocr: boolean }[];
 }
 
 const props = defineProps<{
@@ -187,7 +187,7 @@ const nivelClasa = { blocant: 'text-red-700', avertisment: 'text-amber-700', ok:
                         <FileText class="size-4 text-muted-foreground" />
                         <span class="flex-1">{{ f.nume }}</span>
                         <span class="text-muted-foreground">{{ f.pagini ? `${f.pagini} pagini` : 'necitit încă' }}</span>
-                        <span v-if="f.scanat" class="rounded bg-amber-100 px-2 text-xs text-amber-800">scanat – citit de AI ca imagine</span>
+                        <span v-if="f.scanat" class="rounded bg-amber-100 px-2 text-xs text-amber-800">{{ f.ocr ? 'scanat – citit prin OCR, verifică cifrele' : 'scanat – citit doar de AI, ca imagine' }}</span>
                     </li>
                 </ul>
                 <div class="flex flex-wrap gap-2">

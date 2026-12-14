@@ -60,12 +60,42 @@ linie($soffice === 'soffice' && $win
     ? 'LibreOffice nu a fost găsit: pachetul va conține doar DOCX (fără PDF). Instalează-l de pe libreoffice.org dacă vrei și PDF.'
     : "LibreOffice: $soffice");
 
-$pdftotext = 'pdftotext';
-if ($win) {
-    $gasit = trim((string) @shell_exec('where pdftotext 2>NUL'));
-    $pdftotext = $gasit !== '' ? strtok($gasit, "\r\n") : 'pdftotext';
-}
+// Poppler (pdftotext, pdftoppm): din PATH sau instalat cu tools\instaleaza-ocr.bat (winget)
+$poppler = function (string $exe) use ($win): string {
+    if (! $win) {
+        return $exe;
+    }
+    $gasit = trim((string) @shell_exec('where '.$exe.' 2>NUL'));
+    if ($gasit !== '') {
+        return strtok($gasit, "\r\n");
+    }
+    $winget = getenv('LOCALAPPDATA').'\\Microsoft\\WinGet\\Packages';
+    foreach (glob($winget.'\\oschwartz10612.Poppler*\\*\\Library\\bin\\'.$exe.'.exe') ?: [] as $c) {
+        return $c;
+    }
+
+    return $exe;
+};
+$pdftotext = $poppler('pdftotext');
+$pdftoppm = $poppler('pdftoppm');
 seteaza($env, 'OFERTARE_PDFTOTEXT', $pdftotext);
+seteaza($env, 'OFERTARE_PDFTOPPM', $pdftoppm);
+
+// Tesseract (OCR pentru PDF-urile scanate); limba română vine cu aplicația (resources/tessdata)
+$tesseract = 'tesseract';
+if ($win) {
+    foreach (['C:\\Program Files\\Tesseract-OCR\\tesseract.exe', getenv('LOCALAPPDATA').'\\Programs\\Tesseract-OCR\\tesseract.exe'] as $c) {
+        if (is_file($c)) {
+            $tesseract = $c;
+            break;
+        }
+    }
+}
+seteaza($env, 'OFERTARE_TESSERACT', $tesseract);
+$areOcr = ! $win || ($tesseract !== 'tesseract' && $pdftoppm !== 'pdftoppm');
+linie($areOcr
+    ? 'OCR pentru documente scanate: '.($win ? "Tesseract ($tesseract) + pdftoppm" : 'tesseract + pdftoppm din PATH')
+    : 'OCR indisponibil: documentele scanate nu vor fi citite fără AI. Rulează tools\\instaleaza-ocr.bat o singură dată, apoi pornește din nou.');
 
 file_put_contents('.env', $env);
 

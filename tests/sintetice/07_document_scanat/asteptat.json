@@ -1,5 +1,5 @@
 {
- "descriere": "Fișa de date este un PDF scanat (doar imagini): fără AI trebuie semnalat, nu ghicit",
+ "descriere": "Fișa de date este un PDF scanat (doar imagini): cu OCR se citește, fără OCR și fără AI trebuie semnalat, nu ghicit",
  "campuri": {
   "procedura_nr": "RO36363636_2026_PAAPD1607007",
   "valoare_estimata": 262800,
