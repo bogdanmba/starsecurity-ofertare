@@ -70,3 +70,15 @@ it('nu ia pragurile din textul legal drept valoare estimată sau durată', funct
     expect((float) $c['valoare_estimata']['value'])->toBe(1141200.0)
         ->and($c['durata_luni']['value'])->toBe('12');
 });
+
+it('numără corect paginile unui PDF scanat și face OCR pe fiecare', function () {
+    $r = app(ExtractorText::class)->extrage(base_path('tests/fixtures/scanat_2_pagini.pdf'));
+
+    expect($r['pagini'])->toBe(2)->and($r['scanat'])->toBeTrue();
+    if (ExtractorText::ocrDisponibil()) {
+        $pagini = explode("\f", $r['text']);
+        expect($pagini)->toHaveCount(2)
+            ->and($pagini[0])->toContain('RO36363636_2026_PAAPD1607007')
+            ->and($pagini[1])->toContain('RO36363636_2026_PAAPD1607007');
+    }
+});

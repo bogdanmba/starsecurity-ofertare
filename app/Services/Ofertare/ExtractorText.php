@@ -42,7 +42,12 @@ class ExtractorText
         if (! $r->successful()) {
             throw new RuntimeException('pdftotext a eșuat: '.$r->errorOutput());
         }
-        $text = rtrim((string) file_get_contents($out), "\f");
+        // pdftotext pune \f după fiecare pagină; se scoate doar ultimul (un PDF scanat dă doar „\f\f\f”,
+        // iar rtrim pe toate l-ar reduce la o singură pagină)
+        $text = (string) file_get_contents($out);
+        if (str_ends_with($text, "\f")) {
+            $text = substr($text, 0, -1);
+        }
         @unlink($out);
 
         $pagini = substr_count($text, "\f") + 1;
@@ -85,7 +90,7 @@ class ExtractorText
     private function cuOcr(string $pdf, array $pagini): string
     {
         $limba = (string) config('ofertare.ocr.limba');
-        $cache = storage_path('app/cache-ocr/'.sha1_file($pdf).'-'.preg_replace('/\W/', '', $limba).'.txt');
+        $cache = storage_path('app/cache-ocr/'.sha1_file($pdf).'-'.preg_replace('/\W/', '', $limba).'-v2.txt');
         if (is_file($cache)) {
             return (string) file_get_contents($cache);
         }
@@ -104,14 +109,16 @@ class ExtractorText
                 if (! $r->successful() || ! is_file($png.'.png')) {
                     continue;
                 }
+                // rezultatul în fișier, nu pe stdout: pe Windows textul citit din pipe ieșea trunchiat
                 $r = Process::timeout(180)->run(array_merge(
-                    [config('ofertare.tesseract'), $png.'.png', 'stdout', '-l', $limba],
+                    [config('ofertare.tesseract'), $png.'.png', $png, '-l', $limba],
                     self::tessdata($limba) ? ['--tessdata-dir', self::tessdata($limba)] : [],
                 ));
-                if ($r->successful()) {
-                    $pagini[$i] = trim($r->output());
+                if ($r->successful() && is_file($png.'.txt')) {
+                    $pagini[$i] = trim(str_replace("\r\n", "\n", (string) file_get_contents($png.'.txt')));
                 }
                 @unlink($png.'.png');
+                @unlink($png.'.txt');
             }
         } finally {
             @rmdir($dir);
