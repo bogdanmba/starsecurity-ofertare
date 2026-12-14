@@ -13,6 +13,7 @@ use App\Models\TextBlock;
 use App\Services\Ofertare\CalculatorPret;
 use App\Services\Ofertare\Campuri;
 use App\Services\Ofertare\IncarcareDocumentatie;
+use App\Services\Ofertare\TesteExtragere;
 use App\Services\Ofertare\ValoriSablon;
 use App\Services\Ofertare\Verificari;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +37,7 @@ class LicitatiiController extends Controller
                 'termen' => $t->field('termen_depunere'),
                 'pret_unitar' => $t->pret_unitar,
                 'actualizat' => $t->updated_at->timezone('Europe/Bucharest')->format('d.m.Y H:i'),
+                'test' => $t->test_set ? array_intersect_key(TesteExtragere::scor($t), ['corecte' => 1, 'total' => 1]) : null,
             ]),
         ]);
     }
@@ -111,6 +113,7 @@ class LicitatiiController extends Controller
                 'pachet_generat_la' => $t->pachet_generat_la?->timezone('Europe/Bucharest')->format('d.m.Y H:i'),
                 'ai_usage' => $t->ai_usage,
                 'set' => $t->templateSet?->nume,
+                'test' => $t->test_set ? ['set' => $t->test_set] + TesteExtragere::scor($t) : null,
                 'fisiere' => $t->files->map(fn ($f) => ['id' => $f->id, 'nume' => $f->nume_original, 'pagini' => $f->pagini, 'scanat' => $f->scanat, 'ocr' => $f->ocr]),
             ],
             'campuri' => Campuri::descrieri(),

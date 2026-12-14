@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use App\Jobs\ExtrageLicitatie;
 use App\Models\TemplateSet;
 use App\Models\Tender;
-use App\Services\Ofertare\Format;
 use App\Services\Ofertare\IncarcareDocumentatie;
+use App\Services\Ofertare\TesteExtragere;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -61,7 +61,7 @@ class OfertareEvalueaza extends Command
                 $ok = 0;
                 foreach ($asteptat['campuri'] as $camp => $corect) {
                     $gasit = $t->fisa[$camp]['value'] ?? null;
-                    $bun = $this->egal($camp, $gasit, $corect);
+                    $bun = TesteExtragere::egal($camp, $gasit, $corect);
                     $ok += $bun ? 1 : 0;
                     $randuri[] = [$camp, (string) $corect, (string) ($gasit ?? '—'), $bun ? 'DA' : ($gasit === null || $gasit === '' ? 'lipsă' : 'GREȘIT'),
                         ($t->fisa[$camp]['doc'] ?? '').(isset($t->fisa[$camp]['page']) ? ' p.'.$t->fisa[$camp]['page'] : '')];
@@ -102,27 +102,5 @@ class OfertareEvalueaza extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    /** Comparație tolerantă: numere ca numere, termene ca dată+oră, text fără diacritice/majuscule. */
-    private function egal(string $camp, mixed $gasit, mixed $corect): bool
-    {
-        if ($gasit === null || $gasit === '') {
-            return false;
-        }
-        if (is_int($corect) || is_float($corect)) {
-            $g = Format::parse($gasit);
-
-            return $g !== null && abs($g - (float) $corect) < 0.01;
-        }
-        if (str_starts_with($camp, 'termen_')) {
-            $a = Format::data((string) $gasit);
-            $b = Format::data((string) $corect);
-
-            return $a && $b && $a->format('Y-m-d H:i') === $b->format('Y-m-d H:i');
-        }
-        $n = fn ($s) => trim(preg_replace('/\s+/', ' ', mb_strtolower(strtr((string) $s, ['ă' => 'a', 'â' => 'a', 'î' => 'i', 'ș' => 's', 'ş' => 's', 'ț' => 't', 'ţ' => 't', 'Ă' => 'a', 'Â' => 'a', 'Î' => 'i', 'Ș' => 's', 'Ț' => 't']))));
-
-        return $n($gasit) === $n($corect) || str_starts_with($n($gasit), $n($corect));
     }
 }

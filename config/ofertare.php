@@ -79,6 +79,15 @@ return [
 
     // OCR pentru PDF-urile scanate (majoritatea caietelor de sarcini din SEAP sunt scanate).
     // Cere Tesseract cu limba română (ron) și pdftoppm (poppler).
+    // Seturile de test ale extragerii (sursă => folder cu subfoldere documentație + asteptat.json).
+    // „reale” e lângă aplicație, în folderul de lucru (documentele nu sunt în repo-ul public).
+    'teste' => [
+        'directoare' => [
+            'reale' => env('OFERTARE_TESTE_REALE', base_path('../teste/reale')),
+            'sintetice' => base_path('tests/sintetice'),
+        ],
+    ],
+
     'ocr' => [
         'activ' => env('OFERTARE_OCR', true),
         'limba' => env('OFERTARE_OCR_LIMBA', 'ron'),

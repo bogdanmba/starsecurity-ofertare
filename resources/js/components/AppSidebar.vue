@@ -5,7 +5,18 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookText, Building2, FileStack, Gavel, LifeBuoy, ListChecks, Radar, SlidersHorizontal, TextCursorInput } from 'lucide-vue-next';
+import {
+    BookText,
+    Building2,
+    FileStack,
+    FlaskConical,
+    Gavel,
+    LifeBuoy,
+    ListChecks,
+    Radar,
+    SlidersHorizontal,
+    TextCursorInput,
+} from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
 
@@ -24,6 +35,7 @@ const configNavItems: NavItem[] = [
     { title: 'Câmpuri și extragere', href: '/configurare/campuri', icon: TextCursorInput },
     { title: 'Verificări', href: '/configurare/verificari', icon: ListChecks },
     { title: 'Setări', href: '/configurare/setari', icon: SlidersHorizontal },
+    { title: 'Teste extragere', href: '/teste', icon: FlaskConical },
 ];
 
 const footerNavItems: NavItem[] = [];

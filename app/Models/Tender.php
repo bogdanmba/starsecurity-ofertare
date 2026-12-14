@@ -28,6 +28,7 @@ class Tender extends Model
             'pret' => 'array',
             'verificari' => 'array',
             'ai_usage' => 'array',
+            'test_asteptat' => 'array',
             'pret_unitar' => 'decimal:2',
             'pachet_generat_la' => 'datetime',
             'aprobat_la' => 'datetime',

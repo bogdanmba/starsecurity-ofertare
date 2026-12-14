@@ -6,10 +6,13 @@ use App\Http\Controllers\Ofertare\LicitatiiController;
 use App\Http\Controllers\Ofertare\ProfilFirmaController;
 use App\Http\Controllers\Ofertare\RadarController;
 use App\Http\Controllers\Ofertare\SabloaneController;
+use App\Http\Controllers\Ofertare\TesteController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('licitatii', [LicitatiiController::class, 'index'])->name('licitatii.index');
+    Route::get('teste', [TesteController::class, 'index'])->name('teste.index');
+    Route::post('teste/importa', [TesteController::class, 'importa'])->name('teste.importa');
     Route::get('licitatii/noua', [LicitatiiController::class, 'create'])->name('licitatii.create');
     Route::post('licitatii', [LicitatiiController::class, 'store'])->name('licitatii.store');
     Route::get('licitatii/{licitatie}', [LicitatiiController::class, 'show'])->name('licitatii.show');

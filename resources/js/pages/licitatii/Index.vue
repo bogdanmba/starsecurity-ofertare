@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { BellRing, Plus } from 'lucide-vue-next';
+import { BellRing, FlaskConical, Plus } from 'lucide-vue-next';
 
 interface Licitatie {
     id: number;
@@ -14,6 +14,7 @@ interface Licitatie {
     termen: string | null;
     pret_unitar: string | null;
     actualizat: string;
+    test: { corecte: number; total: number } | null;
 }
 defineProps<{ licitatii: Licitatie[] }>();
 const page = usePage<{ radar_noi?: number }>();
@@ -35,9 +36,14 @@ const culori: Record<string, string> = {
         <div class="flex flex-col gap-4 p-4">
             <div class="flex items-center justify-between">
                 <h1 class="text-xl font-semibold">Licitații</h1>
-                <Button as-child
-                    ><Link :href="route('licitatii.create')"><Plus class="size-4" /> Licitație nouă</Link></Button
-                >
+                <div class="flex gap-2">
+                    <Button as-child variant="outline"
+                        ><Link :href="route('teste.index')"><FlaskConical class="size-4" /> Licitații de test</Link></Button
+                    >
+                    <Button as-child
+                        ><Link :href="route('licitatii.create')"><Plus class="size-4" /> Licitație nouă</Link></Button
+                    >
+                </div>
             </div>
 
             <Link
@@ -72,6 +78,13 @@ const culori: Record<string, string> = {
                         <tr v-for="l in licitatii" :key="l.id" class="border-t hover:bg-muted/30">
                             <td class="p-3 font-medium">
                                 <Link :href="route('licitatii.show', l.id)" class="hover:underline">{{ l.titlu }}</Link>
+                                <span
+                                    v-if="l.test"
+                                    class="ml-2 rounded-full px-2 py-0.5 text-xs font-medium"
+                                    :class="l.test.corecte === l.test.total ? 'bg-green-100 text-green-800' : 'bg-violet-100 text-violet-800'"
+                                    :title="'Câmpuri extrase corect din cele verificate de om'"
+                                    >test {{ l.test.corecte }}/{{ l.test.total }}</span
+                                >
                             </td>
                             <td class="p-3">{{ l.autoritate ?? '—' }}</td>
                             <td class="p-3">{{ l.termen ?? '—' }}</td>
