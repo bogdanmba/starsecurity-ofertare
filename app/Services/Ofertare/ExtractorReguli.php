@@ -33,7 +33,8 @@ class ExtractorReguli
         return [
             'procedura_nr' => [['/\b(RO\d{6,10}_\d{4}_[A-Z]{3,8}\d{5,9})\b/u', 1]],
             'anunt_nr' => [['/\b((?:CN|SCN|ADV|CAN)\s?\d{6,9}(?:\s*(?:\/|din)\s*\d{2}\.\d{2}\.\d{4})?)/u', 1, 'anunt']],
-            'cpv' => [['/\b(79713000-5)\b/u', 1], ['/\bCPV[^\d\n]{0,20}(\d{8}-\d)\b/iu', 1]],
+            // (stratul de text al unui scan poate da „79713000-s”)
+            'cpv' => [['/\b(79713000-[5sS])\b/u', 1, 'cpv'], ['/\bCPV[^\d\n]{0,20}(\d{8}-[\dsS])\b/iu', 1, 'cpv']],
             'valoare_estimata' => [
                 // la acord-cadru contează valoarea maximă
                 ['/valoare\w*\s+estimat\w*\s+maxim\w*[^\d]{0,80}?'.$suma.'/iu', 1, 'suma', $comparatie],
@@ -65,12 +66,16 @@ class ExtractorReguli
                 ['/men[tț]in[aă]\s+oferta[^\d]{0,60}?durata\s+[iî]n\s+zile\s*:?\s*(\d{2,3})/iu', 1],
             ],
             'nr_posturi' => [
+                // „Paza … se va asigura prin două posturi astfel: un post fix … un post mobil”
+                ['/\b(dou[aă]|trei|patru|cinci|[sș]ase|[sș]apte|opt)\s+posturi/iu', 1, 'numar_cuvant'],
                 ['/\b(\d{1,2})\s*(?:\(\w+\)\s*)?posturi/iu', 1],
                 ['/\b(un|unu|1)\s+post\b(?!ul)/iu', 1, 'unu'],
             ],
             'ore_total' => [
                 ['/total[^\d\n]{0,60}?(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore/iu', 1, 'intreg'],
-                ['/(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore\s*(?:\/\s*an|anual|total|în\s+total)/iu', 1, 'intreg'],
+                ['/(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore\s*(?:total|în\s+total)/iu', 1, 'intreg'],
+                // „(8760 ore /an)” e volumul pe un an, nu totalul
+                ['/(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore\s*(?:\/\s*an|anual)/iu', 1, 'ore_an'],
                 ['/(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore\s+pe\s+an/iu', 1, 'ore_an'],
                 ['/(?:volum\w*|num[aă]r\w*)\s+anual\w*[^\d\n]{0,30}(\d{1,3}(?:\.\d{3})+|\d{4,6})\s*(?:de\s+)?ore/iu', 1, 'ore_an'],
                 // „30 lei/oră x 365 de zile x 24 ore” = un post permanent, un an
@@ -104,8 +109,10 @@ class ExtractorReguli
             'lege_principala' => [['/Leg(?:ea|ii|e)\s+(?:nr\.\s*)?(98|99)\s*\/\s*2016/iu', 1, 'lege']],
             'procedura_tip' => [['/(licita[tț]ie\s+deschis[aă](?:,?\s*online)?|procedur[aă]\s+simplificat[aă]|negociere\s+(?:f[aă]r[aă]|competitiv)\w*[^,.;\n]{0,30}|achizi[tț]ie\s+direct[aă])/iu', 1, 'ucfirst']],
             'interventie_minute' => [
-                ['/(?:timp|termen|durat)\w*\s+(?:maxim\w*\s+)?de\s+interven\w*[^\d\n]{0,60}?(\d{1,2})'.$paranteza.'(?:\s*de)?\s*min/iu', 1],
-                ['/interven\w*[^.\n]{0,100}?(?:maxim(?:um)?|cel\s+mult|în\s+(?:max\.?\s*)?)\s*(\d{1,2})'.$paranteza.'(?:\s*de)?\s*min/iu', 1],
+                // „echipaj mobil de intervenție … să se deplaseze în max. 5 minute” (și cu greșeli de OCR: „intreventie”, „ninute”)
+                ['/(?:interven|intreven|deplas)\w*[^\n]{0,80}?(?:maxim(?:um)?|max\.|cel\s+mult)\s*(\d{1,2})'.$paranteza.'(?:\s*de)?\s*[mn]inut/iu', 1],
+                ['/(?:timp|termen|durat)\w*\s+(?:maxim\w*\s+)?de\s+interven\w*[^\d\n]{0,60}?(\d{1,2})'.$paranteza.'(?:\s*de)?\s*[mn]in/iu', 1],
+                ['/interven\w*[^.\n]{0,100}?(?:maxim(?:um)?|cel\s+mult|în\s+(?:max\.?\s*)?)\s*(\d{1,2})'.$paranteza.'(?:\s*de)?\s*[mn]in/iu', 1],
             ],
             'caiet_nr' => [['/caiet(?:ul)?\s+de\s+sarcini\s+nr\.?\s*([A-Z0-9][A-Z0-9\/.\-]{2,40}(?:\s*(?:din|\/)\s*\d{2}\.\d{2}\.\d{4})?)/iu', 1]],
             'obiect' => [['/(?:obiectul\s+(?:contractului|achizi[tț]iei)|denumire\s+contract|titlu(?:l)?\s+(?:contractului|achizi[tț]iei))\s*(?:este\s*[„"«]?|[:–-]\s*[„"«]?|[„"«])\s*([^"”»\n]{10,160})/iu', 1, 'trim']],
@@ -156,6 +163,12 @@ class ExtractorReguli
         // „8.760 ore pe an” → total pe durata contractului
         if (str_starts_with((string) $campuri['ore_total']['value'], 'AN:')) {
             $peAn = (int) substr($campuri['ore_total']['value'], 3);
+            // 8.760 (8.784) ore pe an înseamnă un singur post permanent: cu mai multe posturi, e volumul unui post
+            $posturi = (int) ($campuri['nr_posturi']['value'] ?: 1);
+            if ($posturi > 1 && in_array($peAn, [8760, 8784], true)) {
+                $peAn *= $posturi;
+                $campuri['ore_total']['quote'] .= " (× $posturi posturi)";
+            }
             $luniContract = (int) ($campuri['durata_luni']['value'] ?: 12);
             $campuri['ore_total']['value'] = (string) (int) round($peAn * $luniContract / 12);
             $campuri['ore_total']['quote'] .= " (× $luniContract luni / 12)";
@@ -325,6 +338,8 @@ class ExtractorReguli
                         'unu' => '1',
                         'luni_in_zile' => (string) ((int) $valoare * 30),
                         'an_permanent' => 'AN:8760',
+                        'cpv' => preg_replace('/-[sS]$/', '-5', $valoare),
+                        'numar_cuvant' => (string) (['doua' => 2, 'două' => 2, 'trei' => 3, 'patru' => 4, 'cinci' => 5, 'sase' => 6, 'șase' => 6, 'sapte' => 7, 'șapte' => 7, 'opt' => 8][mb_strtolower($valoare)] ?? $valoare),
                         'ani_in_luni' => (string) ((int) $valoare * 12),
                         'criteriu' => match (true) {
                             (bool) preg_match('/sc[aă]zut/iu', $valoare) => 'Prețul cel mai scăzut',

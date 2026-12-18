@@ -82,3 +82,18 @@ it('numără corect paginile unui PDF scanat și face OCR pe fiecare', function 
             ->and($pagini[1])->toContain('RO36363636_2026_PAAPD1607007');
     }
 });
+
+it('citește posturile scrise în litere și orele pe an pe post (caietul Depoul CF Pitești)', function () {
+    $this->seed(OfertareSeeder::class);
+    $t = Tender::create(['titlu' => 'x', 'template_set_id' => TemplateSet::value('id')]);
+    $t->files()->create(['nume_original' => 'Caiet sarcini.pdf', 'path' => 'x', 'pagini' => 1, 'text' => "Cod CPV 79713000-s\nPrestatia se va derulara pe o perioada de 12 luni.\n"
+        ."Paza depoului CF Pitesti se va asigura prin doua posturi astfel:\n"
+        ."- un post fix cu un agent pe tura, la program permanent 24 ore/zi, (8760 ore /an)\n"
+        .'- sa detina echipaj mobil de intreventie si sa se deplaseze in max. 5 ninute, de la avizarea agentului']);
+    $c = app(ExtractorReguli::class)->extrage($t->load('files'))['campuri'];
+
+    expect($c['nr_posturi']['value'])->toBe('2')
+        ->and($c['ore_total']['value'])->toBe('17520')
+        ->and($c['cpv']['value'])->toBe('79713000-5')
+        ->and($c['interventie_minute']['value'])->toBe('5');
+});
