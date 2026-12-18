@@ -130,7 +130,8 @@ it('tip de ofertă nou, copiat, cu document propriu și documente ale firmei con
     $sursa = TemplateSet::first();
     $this->post(route('sabloane.store'), ['nume' => 'Monitorizare – licitație', 'copiaza_din' => $sursa->id])->assertSessionHasNoErrors();
     $set = TemplateSet::where('nume', 'Monitorizare – licitație')->firstOrFail();
-    expect($set->files)->toHaveCount(8);
+    expect($set->files)->toHaveCount(10)
+        ->and($set->files->firstWhere('ordine', 2)->conditie)->toBe('garantie_participare');
     foreach ($set->files as $f) {
         Storage::disk('local')->assertExists($f->path);
     }
@@ -138,7 +139,7 @@ it('tip de ofertă nou, copiat, cu document propriu și documente ale firmei con
     $docx = new UploadedFile(database_path('seeders/sabloane/paza-umana/04_Formular_4_Acceptare_conditii_contractuale.docx'), 'f7.docx', null, null, true);
     $this->post(route('sabloane.fisiere.store', $set), ['fisier' => $docx, 'document' => 'Formular 7 – test', 'ordine' => 7, 'sectiune_seap' => 'Documente de calificare'])->assertSessionHasNoErrors();
     $this->post(route('sabloane.fisiere.store', $set), ['fisier' => $docx, 'document' => 'Dublură', 'ordine' => 7])->assertSessionHasErrors('ordine');
-    expect($set->fresh()->files)->toHaveCount(9);
+    expect($set->fresh()->files)->toHaveCount(11);
 
     $this->put(route('sabloane.update', $set), ['nume' => 'Monitorizare', 'documente_firma' => [['document' => 'Doar DUAE', 'sectiune' => 'DUAE']]])->assertSessionHasNoErrors();
     expect($set->fresh()->documenteFirma())->toBe([['document' => 'Doar DUAE', 'sectiune' => 'DUAE']]);

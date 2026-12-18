@@ -29,6 +29,7 @@ class Sabloane
             'document' => $atribute['document'],
             'sectiune_seap' => $atribute['sectiune_seap'] ?? null,
             'se_depune' => $atribute['se_depune'] ?? true,
+            'conditie' => $atribute['conditie'] ?? null,
             'path' => $rel,
             'versiune' => $versiune,
             'campuri' => $this->campuri($caleDocx),

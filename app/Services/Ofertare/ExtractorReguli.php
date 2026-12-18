@@ -54,6 +54,11 @@ class ExtractorReguli
                 ['/garan[tț]i\w*\s+de\s+participare[\s\S]{0,250}?valabil\w*[^\d]{0,90}?(\d{1,2})\s*luni/iu', 1, 'luni_in_zile'],
             ],
             // (procentul poate fi pe rândul următor: „… garanției de bună execuție a contractului, în\ncuantum de 10% din …”)
+            // IBAN-ul autorității pentru garanție, cu banca dacă e scrisă lângă („… deschis la Banca X”)
+            'garantie_cont' => [
+                ['/(?i:garan[tț]i\w*)[^\n]{0,250}?\b(RO\s?\d{2}\s?[A-Z]{4}(?:\s?[A-Z0-9]{4}){4})\b(?:[^\n]{0,25}?(?i:deschis\w*\s+la)\s+([^,;\n()]{3,60}))?/u', 0, 'iban'],
+                ['/(?i:\bcont\w*)\s+(?:IBAN\s*:?\s*)?(RO\s?\d{2}\s?[A-Z]{4}(?:\s?[A-Z0-9]{4}){4})\b(?:[^\n]{0,25}?(?i:deschis\w*\s+la)\s+([^,;\n()]{3,60}))?/u', 0, 'iban'],
+            ],
             'garantie_buna_executie_pct' => [['/bun[ăa]\s+execu[tț]i\w*[^%]{0,150}?(\d{1,2})\s*%/iu', 1]],
             'valabilitate_oferta_zile' => [
                 ['/valabilitate\w*\s+(?:minim[ăa]\s+)?(?:a\s+)?ofert\w*[^\d\n]{0,80}?(\d{2,3})\s*(?:de\s+)?zile/iu', 1],
@@ -338,6 +343,7 @@ class ExtractorReguli
                         'unu' => '1',
                         'luni_in_zile' => (string) ((int) $valoare * 30),
                         'an_permanent' => 'AN:8760',
+                        'iban' => trim(preg_replace('/\s+/', '', $m[1]).(($m[2] ?? '') !== '' ? ', '.trim($m[2]) : '')),
                         'cpv' => preg_replace('/-[sS]$/', '-5', $valoare),
                         'numar_cuvant' => (string) (['doua' => 2, 'două' => 2, 'trei' => 3, 'patru' => 4, 'cinci' => 5, 'sase' => 6, 'șase' => 6, 'sapte' => 7, 'șapte' => 7, 'opt' => 8][mb_strtolower($valoare)] ?? $valoare),
                         'ani_in_luni' => (string) ((int) $valoare * 12),

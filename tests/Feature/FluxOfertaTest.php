@@ -3,9 +3,11 @@
 use App\Models\CompanyDocument;
 use App\Models\CompanyProfile;
 use App\Models\ExperienceContract;
+use App\Models\Setare;
 use App\Models\TemplateSet;
 use App\Models\Tender;
 use App\Models\User;
+use App\Services\Ofertare\Format;
 use App\Services\Ofertare\GeneratorPachet;
 use Database\Seeders\OfertareSeeder;
 use Illuminate\Http\UploadedFile;
@@ -98,8 +100,15 @@ it('generează un pachet complet fără erori blocante când datele sunt complet
     $zip = new ZipArchive;
     $zip->open(Storage::disk('local')->path($t->pachet_path));
     $nume = collect(range(0, $zip->numFiles - 1))->map(fn ($i) => $zip->getNameIndex($i));
-    expect($nume->filter(fn ($n) => str_ends_with($n, '.pdf')))->toHaveCount(8)
-        ->and($nume->filter(fn ($n) => str_ends_with($n, '.docx')))->toHaveCount(8);
+    // 10 documente: cu garanție de participare intră și Formularele 1 și 5
+    expect($nume->filter(fn ($n) => str_ends_with($n, '.pdf')))->toHaveCount(10)
+        ->and($nume->filter(fn ($n) => str_ends_with($n, '.docx')))->toHaveCount(10);
+
+    $f1 = tempnam(sys_get_temp_dir(), 'f').'.docx';
+    file_put_contents($f1, $zip->getFromName($nume->first(fn ($n) => str_starts_with($n, 'DOCX_editabile/02_'))));
+    $termen = Format::data($t->field('termen_depunere'));
+    expect(app(GeneratorPachet::class)->textDocx($f1))->toContain('5.243,00 lei')
+        ->toContain($termen->copy()->addDays((int) ($t->field('garantie_valabilitate_zile') ?: $t->field('valabilitate_oferta_zile')))->format('d.m.Y'));
 
     $financiar = $zip->getFromName($nume->first(fn ($n) => str_starts_with($n, 'DOCX_editabile/03_')));
     $tmp = tempnam(sys_get_temp_dir(), 'f').'.docx';
@@ -195,4 +204,29 @@ it('salvează posturile și Formularul 2 editate manual', function () {
     ])->assertSessionHasNoErrors();
     $c = $t->fresh()->continut;
     expect($c['posturi'][0]['tip'])->toBe('Fix')->and($c['f2_capitole'])->toBe(['Cap. 7'])->and($c['cerinte'][0]['cheie'])->toBe('5 minute');
+});
+
+it('Formularele 1 și 5 intră în pachet doar când se cere garanție de participare', function () {
+    $set = TemplateSet::first();
+    $t = Tender::create(['titlu' => 'x', 'template_set_id' => $set->id,
+        'fisa' => ['garantie_participare' => ['value' => null]]]);
+    $f1 = $set->files->firstWhere('ordine', 2);
+    expect($f1->seAplica($t))->toBeFalse()
+        ->and($set->files->firstWhere('ordine', 4)->seAplica($t))->toBeTrue();
+    $t->fisa = ['garantie_participare' => ['value' => '5243.00']];
+    expect($f1->seAplica($t))->toBeTrue();
+});
+
+it('adaugă o singură dată Formularele 1 și 5 într-un set existent', function () {
+    $set = TemplateSet::first();
+    $set->files()->whereIn('ordine', [2, 5])->delete();
+    Setare::query()->where('cheie', 'like', 'seeder.sablon.%')->delete();
+    $this->seed(OfertareSeeder::class);
+    expect($set->files()->whereIn('ordine', [2, 5])->count())->toBe(2);
+
+    // firma le-a șters: nu le readucem
+    $set->files()->whereIn('ordine', [2, 5])->delete();
+    $this->seed(OfertareSeeder::class);
+    expect($set->files()->whereIn('ordine', [2, 5])->count())->toBe(0)
+        ->and($set->files()->count())->toBe(8);
 });

@@ -77,6 +77,9 @@ class ValoriSablon
         $s['aprobat_de'] = $aprobatDe ?? 'CIORNĂ – neaprobat încă';
         $s['aprobat_la'] = now('Europe/Bucharest')->format('d.m.Y H:i');
         $s['garantie_instructiuni'] = $this->instructiuniGarantie($t);
+        $s['garantie_cont'] = ($s['garantie_cont'] ?? '') ?: 'contul indicat în fișa de date';
+        $s['garantie_valabilitate_zile'] = ($s['garantie_valabilitate_zile'] ?? '') ?: ($s['valabilitate_oferta_zile'] ?? '');
+        $s['garantie_valabila_pana_la'] = $this->garantieValabilaPanaLa($t);
 
         $continut = $t->continut ?? [];
         $s['amplasament'] = $continut['amplasament'] ?? '';
@@ -176,6 +179,9 @@ class ValoriSablon
     {
         $rows = [];
         foreach ($t->templateSet?->files ?? [] as $f) {
+            if (! $f->seAplica($t)) {
+                continue;
+            }
             $rows[] = [$f->document, $f->sectiune_seap ?: '— (document intern)', $f->se_depune ? 'P' : 'P (intern)'];
         }
         // Documentele aduse de firmă, configurabile pe tipul de ofertă (Configurare → Tipuri de ofertă).
@@ -189,6 +195,15 @@ class ValoriSablon
             'rand_opis_sectiune' => $r[1],
             'rand_opis_sursa' => $r[2],
         ], $rows, array_keys($rows));
+    }
+
+    /** Termenul de depunere + valabilitatea garanției (sau a ofertei), ca dată; gol dacă lipsește ceva. */
+    private function garantieValabilaPanaLa(Tender $t): string
+    {
+        $termen = Format::data((string) $t->field('termen_depunere'));
+        $zile = (int) ($t->field('garantie_valabilitate_zile') ?: $t->field('valabilitate_oferta_zile'));
+
+        return $termen && $zile ? $termen->copy()->addDays($zile)->format('d.m.Y') : '';
     }
 
     private function instructiuniGarantie(Tender $t): string

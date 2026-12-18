@@ -39,7 +39,8 @@ class GeneratorPachet
         $verificari = $this->verificari->peDate($t);
 
         // 1. Documentele, cu ghidul la final (are nevoie de rezultatul tuturor verificărilor).
-        $fisiere = $set->files->sortBy(fn ($f) => str_starts_with(basename($f->path), '00_') ? 999 : $f->ordine);
+        $fisiere = $set->files->filter(fn ($f) => $f->seAplica($t))
+            ->sortBy(fn ($f) => str_starts_with(basename($f->path), '00_') ? 999 : $f->ordine);
         $texte = [];
         $iesiri = [];
         foreach ($fisiere as $f) {

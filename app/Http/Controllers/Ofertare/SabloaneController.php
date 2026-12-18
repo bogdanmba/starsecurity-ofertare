@@ -91,7 +91,7 @@ class SabloaneController extends Controller
         foreach ($sursa?->files ?? [] as $f) {
             $rel = "sabloane/{$set->slug}/v1/".basename($f->path);
             $disk->copy($f->path, $rel);
-            $set->files()->create($f->only(['ordine', 'document', 'sectiune_seap', 'se_depune', 'campuri']) + ['path' => $rel, 'versiune' => 1]);
+            $set->files()->create($f->only(['ordine', 'document', 'sectiune_seap', 'se_depune', 'conditie', 'campuri']) + ['path' => $rel, 'versiune' => 1]);
         }
 
         return back()->with('success', 'Tipul de ofertă „'.$set->nume.'” a fost creat.');

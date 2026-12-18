@@ -36,6 +36,7 @@ class ExtractorAI
         'durata_luni' => 'Durata contractului în luni, DOAR cifre',
         'garantie_participare' => 'Valoarea garanției de participare în lei, DOAR cifre cu punct zecimal (gol dacă nu se cere)',
         'garantie_valabilitate_zile' => 'Valabilitatea minimă a garanției de participare, în zile, DOAR cifre',
+        'garantie_cont' => 'Contul autorității pentru garanția de participare prin virament: IBAN și banca (ex. „RO33BTRLRONCRT0318099602, Banca Transilvania Craiova”); gol dacă nu e indicat',
         'garantie_buna_executie_pct' => 'Garanția de bună execuție, procent din valoarea contractului fără TVA, DOAR cifre',
         'valabilitate_oferta_zile' => 'Perioada de valabilitate a ofertei, în zile, DOAR cifre',
         'termen_clarificari' => 'Data-limită pentru solicitarea clarificărilor, format ZZ.LL.AAAA ora HH:MM dacă există',

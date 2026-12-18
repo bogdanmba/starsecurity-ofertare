@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\CompanyProfile;
+use App\Models\Setare;
 use App\Models\TemplateSet;
 use App\Models\TextBlock;
 use App\Services\Ofertare\Sabloane;
@@ -15,15 +16,20 @@ use Illuminate\Database\Seeder;
  */
 class OfertareSeeder extends Seeder
 {
+    /** Ordinea documentelor adăugate după primele instalări (se adaugă și în seturile existente). */
+    public const ADAUGATE_ULTERIOR = [2, 5];
+
     public const FISIERE = [
-        ['00_Ghid_Completare_Depunere.docx', 0, 'Ghid de completare și depunere (intern)', null, false],
-        ['01_Propunere_Tehnica.docx', 1, 'Propunerea tehnică și Formularul 2', 'Documente de ofertă tehnică', true],
-        ['03_Propunere_Financiara.docx', 3, 'Propunerea financiară – Formular 3, anexă și notă de fundamentare', 'Ofertă financiară (preț criptat)', true],
-        ['04_Formular_4_Acceptare_conditii_contractuale.docx', 4, 'Formular 4 – Acceptarea condițiilor contractuale', 'Documente de calificare', true],
-        ['06_Formular_6_Obligatii_mediu_social_munca.docx', 6, 'Formular 6 – Obligații de mediu, social și muncă', 'Documente de ofertă tehnică', true],
-        ['10_Formular_10_Conflict_de_interese.docx', 10, 'Formular 10 – Declarație privind conflictul de interese', 'Documente de calificare', true],
-        ['11_Formular_11_Angajament_nesubcontractare.docx', 11, 'Formular 11 – Angajament de nesubcontractare', 'Documente de ofertă tehnică', true],
-        ['12_Formular_12_Acord_date_personale.docx', 12, 'Formular 12 – Acord privind prelucrarea datelor personale', 'Documente de calificare', true],
+        ['00_Ghid_Completare_Depunere.docx', 0, 'Ghid de completare și depunere (intern)', null, false, null],
+        ['01_Propunere_Tehnica.docx', 1, 'Propunerea tehnică și Formularul 2', 'Documente de ofertă tehnică', true, null],
+        ['02_Formular_1_Garantie_de_participare_model_banca.docx', 2, 'Formular 1 – Scrisoare de garanție de participare (model pentru bancă)', 'Garanția de participare (dovada)', false, 'garantie_participare'],
+        ['03_Propunere_Financiara.docx', 3, 'Propunerea financiară – Formular 3, anexă și notă de fundamentare', 'Ofertă financiară (preț criptat)', true, null],
+        ['04_Formular_4_Acceptare_conditii_contractuale.docx', 4, 'Formular 4 – Acceptarea condițiilor contractuale', 'Documente de calificare', true, null],
+        ['05_Formular_5_Restituire_garantie_de_participare.docx', 5, 'Formular 5 – Cerere de restituire a garanției de participare (după procedură)', null, false, 'garantie_participare'],
+        ['06_Formular_6_Obligatii_mediu_social_munca.docx', 6, 'Formular 6 – Obligații de mediu, social și muncă', 'Documente de ofertă tehnică', true, null],
+        ['10_Formular_10_Conflict_de_interese.docx', 10, 'Formular 10 – Declarație privind conflictul de interese', 'Documente de calificare', true, null],
+        ['11_Formular_11_Angajament_nesubcontractare.docx', 11, 'Formular 11 – Angajament de nesubcontractare', 'Documente de ofertă tehnică', true, null],
+        ['12_Formular_12_Acord_date_personale.docx', 12, 'Formular 12 – Acord privind prelucrarea datelor personale', 'Documente de calificare', true, null],
     ];
 
     public function run(): void
@@ -51,14 +57,21 @@ class OfertareSeeder extends Seeder
 
         $this->biblioteca();
 
-        if ($set->files()->count() === 0) {
-            $sabloane = app(Sabloane::class);
-            foreach (self::FISIERE as [$fisier, $ordine, $document, $sectiune, $seDepune]) {
-                $sabloane->adaugaFisier($set, database_path("seeders/sabloane/paza-umana/$fisier"), [
-                    'ordine' => $ordine, 'document' => $document, 'sectiune_seap' => $sectiune,
-                    'se_depune' => $seDepune, 'nume_fisier' => $fisier,
-                ]);
+        // Setul nou primește toate documentele. Unul existent primește o singură dată documentele adăugate
+        // ulterior în aplicație (Formularele 1 și 5, decembrie 2026), ca să nu le readucem dacă firma le șterge.
+        $sabloane = app(Sabloane::class);
+        $nou = $set->files()->count() === 0;
+        foreach (self::FISIERE as [$fisier, $ordine, $document, $sectiune, $seDepune, $conditie]) {
+            $adaugat = 'seeder.sablon.'.$set->slug.'.'.$fisier;
+            if (! $nou && (Setare::query()->whereKey($adaugat)->exists() || $set->files()->where('ordine', $ordine)->exists()
+                || ! in_array($ordine, self::ADAUGATE_ULTERIOR, true))) {
+                continue;
             }
+            $sabloane->adaugaFisier($set, database_path("seeders/sabloane/paza-umana/$fisier"), [
+                'ordine' => $ordine, 'document' => $document, 'sectiune_seap' => $sectiune,
+                'se_depune' => $seDepune, 'nume_fisier' => $fisier, 'conditie' => $conditie,
+            ]);
+            Setare::query()->updateOrCreate(['cheie' => $adaugat], ['valoare' => now()->toDateString()]);
         }
     }
 

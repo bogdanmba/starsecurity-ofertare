@@ -14,6 +14,12 @@ class TemplateFile extends Model
         return ['campuri' => 'array', 'se_depune' => 'boolean'];
     }
 
+    /** Documentele cu o condiție (un câmp al fișei) intră în pachet doar dacă acel câmp e completat. */
+    public function seAplica(Tender $t): bool
+    {
+        return ! $this->conditie || ! in_array($t->field($this->conditie), [null, '', '0', 0], true);
+    }
+
     public function set(): BelongsTo
     {
         return $this->belongsTo(TemplateSet::class, 'template_set_id');

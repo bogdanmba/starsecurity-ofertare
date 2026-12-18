@@ -528,6 +528,60 @@ def formulare(out: Path):
              ])
 
 
+# ---------------------------------------------------------------- formulare pentru garanția de participare
+def formulare_garantie(out: Path):
+    """Formularul 1 (model de scrisoare de garanție, pentru bancă/asigurător) și Formularul 5 (cererea de
+    restituire). Se generează doar dacă fișa are garanție de participare (condiția e pe fișierul de șablon)."""
+    d = new_doc("Formular 1 – ${obiect_scurt}")
+    p(d, "Formular 1", bold=True, align="right")
+    p(d, "SCRISOARE DE GARANȚIE DE PARTICIPARE", bold=True, size=13, align="center", color=NAVY)
+    p(d, "(model pentru banca sau societatea de asigurări care emite garanția)", italic=True, size=9.5, align="center", color=GREY)
+    p(d, "")
+    p(d, "Notă pentru ofertant: garanția de participare este de ${garantie_participare} lei și trebuie să fie valabilă "
+         "cel puțin ${garantie_valabilitate_zile} zile de la termenul-limită de depunere a ofertelor (${termen_depunere}), "
+         "adică cel puțin până la ${garantie_valabila_pana_la}. Alternativ, se poate constitui prin virament în "
+         "${garantie_cont}; dovada se încarcă în S.E.A.P. până la termenul de depunere.", italic=True, size=9.5, align="justify")
+    p(d, "")
+    p(d, "Emitentul garanției: _______________________________ (denumire, sediu, telefon)", after=2)
+    p(d, "Scrisoarea de garanție nr. ____________ din ____________", after=8)
+    p(d, "Către: ${autoritate}, ${autoritate_adresa}", bold=True)
+    p(d, "Cu privire la procedura nr. ${procedura_nr} pentru atribuirea contractului având ca obiect „${obiect}”, "
+         "noi, _______________________________ (emitentul), ne obligăm față de ${autoritate} să plătim suma de "
+         "${garantie_participare} lei, la prima sa cerere scrisă și fără ca aceasta să aibă obligația de a-și motiva "
+         "cererea, în cazul în care declară că suma cerută îi este datorată din culpa ofertantului "
+         "${firma_denumire}, C.U.I. ${firma_cui}, pentru oricare dintre situațiile următoare:", align="justify")
+    for t in ("ofertantul își retrage oferta în perioada de valabilitate a acesteia;",
+              "oferta sa fiind stabilită câștigătoare, ofertantul nu constituie garanția de bună execuție în termenul prevăzut;",
+              "oferta sa fiind stabilită câștigătoare, ofertantul refuză să semneze contractul în perioada de valabilitate a ofertei."):
+        bullet(d, t)
+    p(d, "Prezenta garanție este irevocabilă și este valabilă până la data de ${garantie_valabila_pana_la}. "
+         "Ea devine nulă dacă oferta nu este acceptată sau dacă contractul este atribuit altui ofertant. "
+         "Condițiile de executare sunt cele prevăzute de ${legislatie}.", align="justify")
+    p(d, "")
+    p(d, "Data: ____________          Emitentul garanției (semnătura autorizată): _______________________")
+    d.save(out / "02_Formular_1_Garantie_de_participare_model_banca.docx")
+
+    d = new_doc("Formular 5 – ${obiect_scurt}")
+    p(d, "Operator economic: ${firma_denumire}", size=9.5, after=0)
+    p(d, "C.U.I. ${firma_cui} • ${firma_sediu}", size=9.5, color=GREY)
+    p(d, "Formular 5", bold=True, align="right")
+    p(d, "CERERE DE RESTITUIRE A GARANȚIEI DE PARTICIPARE", bold=True, size=13, align="center", color=NAVY)
+    p(d, "(se folosește după încheierea procedurii)", italic=True, size=9.5, align="center", color=GREY)
+    p(d, "")
+    p(d, "Către: ${autoritate}, ${autoritate_adresa}", bold=True)
+    p(d, "Subscrisa ${firma_denumire}, cu sediul în ${firma_sediu}, C.U.I. ${firma_cui}, reprezentată prin "
+         "${firma_reprezentant}, în calitate de ${firma_functie}, solicităm restituirea garanției de participare în "
+         "valoare de ${garantie_participare} lei, constituită pentru procedura nr. ${procedura_nr} privind atribuirea "
+         "contractului având ca obiect „${obiect}”, prin:", align="justify")
+    for t in ("scrisoarea de garanție nr. ____________ emisă de ______________________; sau",
+              "ordinul de plată nr. ____________ din ____________ / chitanța nr. ____________ din ____________."):
+        bullet(d, t)
+    p(d, "Vă rugăm ca restituirea sumei constituite prin virament sau numerar să se facă în contul nostru "
+         "${firma_iban}, deschis la ${firma_banca}.", align="justify")
+    signature(d, with_stamp=False)
+    d.save(out / "05_Formular_5_Restituire_garantie_de_participare.docx")
+
+
 # ---------------------------------------------------------------- 00 Ghid
 def ghid(out: Path):
     d = new_doc("Ghid completare și depunere – ${obiect_scurt}")
@@ -603,4 +657,5 @@ if __name__ == "__main__":
     propunere_tehnica(out)
     propunere_financiara(out)
     formulare(out)
+    formulare_garantie(out)
     print("\n".join(sorted(f.name for f in out.iterdir())))
