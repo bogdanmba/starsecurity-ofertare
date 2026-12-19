@@ -128,3 +128,12 @@ it('raportează progresul OCR pagină cu pagină', function () {
         ->toContain('document scanat: recunosc textul (OCR), pagina 1 din 2…')
         ->toContain('document scanat: recunosc textul (OCR), pagina 2 din 2…');
 });
+
+it('citește „| ianuarie” din OCR ca „1 ianuarie” (durata din interval)', function () {
+    $this->seed(OfertareSeeder::class);
+    $t = Tender::create(['titlu' => 'x', 'template_set_id' => TemplateSet::value('id')]);
+    $t->files()->create(['nume_original' => 'Caiet.pdf', 'path' => 'x', 'pagini' => 1, 'text' => "Durata prestării serviciilor: | ianuarie — 31 decembrie 2027\nprogram de luni până vineri"]);
+    $c = app(ExtractorReguli::class)->extrage($t->load('files'))['campuri'];
+
+    expect($c['durata_luni']['value'])->toBe('12');
+});

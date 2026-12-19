@@ -266,6 +266,8 @@ class ExtractorReguli
     public static function textNormal(string $t): string
     {
         $t = strtr($t, ['ţ' => 'ț', 'ş' => 'ș', 'Ţ' => 'Ț', 'Ş' => 'Ș', '—' => '-', '–' => '-', '‐' => '-', '’' => "'"]);
+        // OCR citește uneori cifra 1 ca „|”, „l” sau „I” înaintea unei luni: „| ianuarie” → „1 ianuarie”
+        $t = preg_replace('/(?<![\p{L}\d])[|lI](?=\s+(?:ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)\b)/u', '1', $t);
 
         return preg_replace('/[ \t]+/u', ' ', $t);
     }
