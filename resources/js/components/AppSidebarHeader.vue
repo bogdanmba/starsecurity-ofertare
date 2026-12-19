@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AjutorButon from '@/components/AjutorButon.vue';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItemType } from '@/types';
@@ -34,5 +35,6 @@ defineProps<{
                 </Breadcrumb>
             </template>
         </div>
+        <div class="ml-auto"><AjutorButon /></div>
     </header>
 </template>

@@ -90,8 +90,8 @@ const fisiereCod: [string, string][] = [
 </script>
 
 <template>
-    <Head title="Ajutor" />
-    <AppLayout :breadcrumbs="[{ title: 'Ajutor', href: '/ajutor' }]">
+    <Head title="Detalii tehnice" />
+    <AppLayout :breadcrumbs="[{ title: 'Detalii tehnice', href: '/ajutor' }]">
         <div class="flex gap-8 p-4">
             <nav class="sticky top-4 hidden h-fit w-56 shrink-0 text-sm lg:block">
                 <p class="mb-2 font-semibold">Cuprins</p>
@@ -102,7 +102,11 @@ const fisiereCod: [string, string][] = [
 
             <article class="prose-sm flex max-w-3xl flex-col gap-8 text-sm leading-relaxed">
                 <section id="pe-scurt" class="flex flex-col gap-2">
-                    <h1 class="text-2xl font-semibold">Ajutor – Ofertare Star Security</h1>
+                    <h1 class="text-2xl font-semibold">Detalii tehnice – Ofertare Star Security</h1>
+                    <p class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                        Folosești platforma prima dată? Începe cu <a :href="route('ajutor.ghid')" class="font-medium underline">Ghidul de utilizare</a>, explicat pas cu pas.
+                        Pagina de față descrie calculele, verificările și partea tehnică.
+                    </p>
                     <p>
                         Aplicația transformă documentația unei licitații de pază (caiet de sarcini, fișa de date, anunțul, clarificările) în pachetul de ofertă
                         al firmei: propunerea tehnică cu Formularul 2, propunerea financiară cu nota de fundamentare, formularele 4, 6, 10, 11, 12 și ghidul intern de depunere,

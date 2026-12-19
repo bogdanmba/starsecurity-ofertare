@@ -355,7 +355,7 @@ async function mergi(t: Tinta) {
                     </p>
                 </div>
                 <div class="flex items-center gap-1">
-                    <a :href="route('ajutor') + '#oferta'" class="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted"
+                    <a :href="route('ajutor.ghid') + '#pas-fisa'" class="rounded-md px-2 py-1 text-sm text-muted-foreground hover:bg-muted"
                         >Ajutor: pașii unei oferte</a
                     >
                     <Button variant="ghost" size="sm" class="text-red-700" @click="sterge"><Trash2 class="size-4" /> Șterge</Button>

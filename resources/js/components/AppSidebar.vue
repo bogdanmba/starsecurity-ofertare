@@ -25,7 +25,7 @@ const mainNavItems = computed<NavItem[]>(() => [
     { title: 'Licitații', href: '/licitatii', icon: Gavel },
     { title: 'Radar licitații', href: '/radar', icon: Radar, badge: page.props.radar_noi || undefined },
     { title: 'Profilul firmei', href: '/profil-firma', icon: Building2 },
-    { title: 'Ajutor', href: '/ajutor', icon: LifeBuoy },
+    { title: 'Ghid de utilizare', href: '/ajutor/ghid', icon: LifeBuoy },
 ]);
 
 // Tot ce poate parametra firma singură, fără programare.

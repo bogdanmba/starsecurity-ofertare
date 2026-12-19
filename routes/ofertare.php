@@ -44,6 +44,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('profil-firma/experienta/{contract}', [ProfilFirmaController::class, 'stergeExperienta'])->name('profil.experienta.destroy');
 
     Route::get('ajutor', AjutorController::class)->name('ajutor');
+    Route::get('ajutor/ghid', fn () => Inertia\Inertia::render('ajutor/Ghid'))->name('ajutor.ghid');
 
     Route::get('sabloane', [SabloaneController::class, 'index'])->name('sabloane.index');
     Route::get('sabloane/fisiere/{fisier}', [SabloaneController::class, 'descarca'])->name('sabloane.descarca');
