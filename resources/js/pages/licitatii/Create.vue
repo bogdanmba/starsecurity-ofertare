@@ -92,7 +92,7 @@ function trimite() {
                 <Button type="submit" :disabled="form.processing || !form.fisiere.length">
                     <LoaderCircle v-if="form.processing" class="size-4 animate-spin" /> Încarcă și extrage datele
                 </Button>
-                <span class="text-sm text-muted-foreground">AI-ul citește documentele și completează fișa procedurii în 1–3 minute.</span>
+                <span class="text-sm text-muted-foreground">Platforma citește documentele și completează fișa procedurii: de la câteva secunde la 1–2 minute (mai mult pentru PDF-uri scanate). Nu închide pagina.</span>
             </div>
         </form>
     </AppLayout>
