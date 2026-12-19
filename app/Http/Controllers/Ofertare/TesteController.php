@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ofertare;
 
 use App\Http\Controllers\Controller;
+use App\Models\Tender;
 use App\Services\Ofertare\ExtractorText;
 use App\Services\Ofertare\TesteExtragere;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ class TesteController extends Controller
         ]);
     }
 
-    /** Un set pe cerere (extragerea cu OCR poate dura un minut sau două); pagina le ia pe rând. */
+    /** Pornește importul unui set; pagina îl urmărește prin stare() și le ia pe rând. */
     public function importa(Request $r, TesteExtragere $teste): JsonResponse
     {
         $cheie = $r->validate(['cheie' => ['required', 'string', 'max:200']])['cheie'];
@@ -32,6 +33,11 @@ class TesteController extends Controller
             return response()->json(['eroare' => $e->getMessage()], 422);
         }
 
-        return response()->json(['id' => $t->id, 'status' => $t->status, 'eroare' => $t->eroare] + TesteExtragere::scor($t));
+        return response()->json(TesteExtragere::stare($t));
+    }
+
+    public function stare(Tender $licitatie): JsonResponse
+    {
+        return response()->json(TesteExtragere::stare($licitatie));
     }
 }

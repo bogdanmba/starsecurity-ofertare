@@ -45,7 +45,10 @@ class TesteExtragere
         return $seturi;
     }
 
-    /** Importă un set: licitație nouă, documentele, extragerea (sincron), scorul. Un import repetat o înlocuiește pe cea veche. */
+    /**
+     * Importă un set: licitație nouă, documentele și pornește extragerea (în fundal; pagina urmărește progresul
+     * prin stare()). Un import repetat o înlocuiește pe cea veche.
+     */
     public function importa(string $cheie, ?int $userId = null): Tender
     {
         [$sursa, $nume] = array_pad(explode('/', $cheie, 2), 2, '');
@@ -71,14 +74,20 @@ class TesteExtragere
         foreach ($this->fisiere($dir) as $f) {
             $incarcare->salveaza($t, $f, basename($f));
         }
-        $t->update(['status' => 'extragere', 'etapa_lucru' => 'În coadă…']);
-        @set_time_limit(0);
-        ExtrageLicitatie::dispatchSync($t);
-        $t->refresh();
-        // titlul rămâne cel de test (extragerea îl înlocuiește cu obiectul contractului)
-        $t->update(['titlu' => 'TEST · '.self::titlu($a['descriere'] ?? $nume)]);
+        $t->update(['status' => 'extragere', 'etapa_lucru' => 'Pregătesc citirea documentelor…']);
+        @set_time_limit(0); // cu coada sincronă (teste automate) extragerea rulează chiar aici
+        ExtrageLicitatie::dispatch($t);
 
-        return $t;
+        return $t->refresh();
+    }
+
+    /** Starea unui import, pentru pagina Teste: mesajul de progres sau, la final, scorul. */
+    public static function stare(Tender $t): array
+    {
+        $gata = $t->status !== 'extragere';
+
+        return ['id' => $t->id, 'status' => $t->status, 'gata' => $gata, 'etapa_lucru' => $t->etapa_lucru, 'eroare' => $t->eroare]
+            + ($gata ? self::scor($t) : []);
     }
 
     /** Documentele setului (cu subfoldere, ex. un ZIP deja despachetat). */

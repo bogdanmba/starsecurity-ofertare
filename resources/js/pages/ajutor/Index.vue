@@ -293,7 +293,7 @@ const fisiereCod: [string, string][] = [
                             <tr class="border-b"><td class="py-1.5 font-mono text-xs">OFERTARE_ADMIN_EMAIL / _PASSWORD</td><td>contul inițial; fără parolă, se generează una și se afișează o dată</td></tr>
                             <tr class="border-b"><td class="py-1.5 font-mono text-xs">php artisan ofertare:utilizator</td><td>cont nou sau parolă nouă</td></tr>
                             <tr class="border-b"><td class="py-1.5 font-mono text-xs">php artisan ofertare:test fișiere… --pret= --confirma</td><td>tot fluxul din linia de comandă, cronometrat, cu tokenii AI consumați</td></tr>
-                            <tr><td class="py-1.5 font-mono text-xs">porneste.bat</td><td>pornirea locală pe Windows: verifică PHP, instalează dependențele, pregătește baza de date, pornește serverul la 127.0.0.1:8000</td></tr>
+                            <tr><td class="py-1.5 font-mono text-xs">porneste.bat</td><td>pornirea locală pe Windows: verifică PHP, instalează dependențele, pregătește baza de date, pornește serverul la 127.0.0.1:8000 și, minimizată, fereastra „Ofertare - lucrări în fundal” (coada de lucru: citire, OCR, generare)</td></tr>
                         </tbody>
                     </table>
                 </section>
@@ -312,6 +312,7 @@ const fisiereCod: [string, string][] = [
                     <h2 class="text-xl font-semibold">Probleme frecvente</h2>
                     <dl class="grid gap-2">
                         <div><dt class="font-medium">Am pierdut parola.</dt><dd class="text-muted-foreground">În folderul aplicației: <code>php artisan ofertare:utilizator ofertare@starsecurity.ro "Administrator ofertare"</code> și alegi una nouă.</dd></div>
+                        <div><dt class="font-medium">Caseta albastră rămâne la „Pregătesc…”.</dt><dd class="text-muted-foreground">Nu rulează fereastra „Ofertare - lucrări în fundal”. Închide aplicația și pornește din nou <code>porneste.bat</code>.</dd></div>
                         <div><dt class="font-medium">Pachetul nu are PDF-uri.</dt><dd class="text-muted-foreground">Instalează LibreOffice și repornește <code>porneste.bat</code>; îl găsește singur.</dd></div>
                         <div><dt class="font-medium">Fișa are multe câmpuri goale.</dt><dd class="text-muted-foreground">Fără AI, regulile găsesc doar datele cu format fix. Completează manual din documente (sursa e la îndemână în tabul Documentație) sau configurează cheia API.</dd></div>
                         <div><dt class="font-medium">Un document apare „scanat”.</dt><dd class="text-muted-foreground">Nu are text. Cu Tesseract instalat (vezi README) se citește prin OCR; cu AI se citește și ca imagine. Altfel, completează manual valorile din el.</dd></div>

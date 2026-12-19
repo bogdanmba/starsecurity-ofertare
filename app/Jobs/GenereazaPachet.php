@@ -26,7 +26,8 @@ class GenereazaPachet implements ShouldQueue
     {
         @set_time_limit(0); // local rulează sincron, în cererea web; LibreOffice poate dura
         $t = $this->tender;
-        $t->update(['etapa_lucru' => 'Generez documentele și rulez verificările…', 'eroare' => null]);
+        $t->update(['etapa_lucru' => 'Încep generarea pachetului…', 'eroare' => null]);
+        $generator->progres = fn (string $m) => $t->update(['etapa_lucru' => ($this->aprobatorId ? 'Aprobare: ' : '').$m]);
         $aprobator = $this->aprobatorId ? User::find($this->aprobatorId) : null;
         $acum = now('Europe/Bucharest');
         $r = $generator->genereaza(

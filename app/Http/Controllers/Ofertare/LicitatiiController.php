@@ -33,6 +33,7 @@ class LicitatiiController extends Controller
                 'titlu' => $t->titlu,
                 'status' => $t->status,
                 'status_eticheta' => Tender::STATUSURI[$t->status] ?? $t->status,
+                'etapa_lucru' => $t->etapa_lucru,
                 'autoritate' => $t->field('autoritate'),
                 'termen' => $t->field('termen_depunere'),
                 'pret_unitar' => $t->pret_unitar,
@@ -78,7 +79,7 @@ class LicitatiiController extends Controller
             RadarLicitatie::query()->whereKey($data['radar_id'])->whereNull('tender_id')
                 ->update(['tender_id' => $t->id, 'status' => 'preluata', 'vazuta_la' => now()]);
         }
-        $t->update(['status' => 'extragere', 'etapa_lucru' => 'În coadă…']);
+        $t->update(['status' => 'extragere', 'etapa_lucru' => 'Pregătesc citirea documentelor…']);
         ExtrageLicitatie::dispatch($t);
 
         return to_route('licitatii.show', $t);
@@ -101,6 +102,7 @@ class LicitatiiController extends Controller
                 'status' => $t->status,
                 'status_eticheta' => Tender::STATUSURI[$t->status] ?? $t->status,
                 'etapa_lucru' => $t->etapa_lucru,
+                'etapa_secunde' => $t->etapa_lucru ? (int) $t->updated_at->diffInSeconds(now(), true) : null,
                 'eroare' => $t->eroare,
                 'fisa' => $t->fisa,
                 'continut' => $t->continut,
@@ -172,7 +174,7 @@ class LicitatiiController extends Controller
     /** Re-rulează extragerea AI (ex. după ce s-au adăugat clarificări). */
     public function extrage(Tender $licitatie): RedirectResponse
     {
-        $licitatie->update(['status' => 'extragere', 'etapa_lucru' => 'În coadă…', 'eroare' => null]);
+        $licitatie->update(['status' => 'extragere', 'etapa_lucru' => 'Pregătesc citirea documentelor…', 'eroare' => null]);
         ExtrageLicitatie::dispatch($licitatie);
 
         return back();
@@ -281,7 +283,7 @@ class LicitatiiController extends Controller
         if (! $licitatie->fisa) {
             return back()->withErrors(['genereaza' => 'Fișa procedurii nu e completă încă.']);
         }
-        $licitatie->update(['etapa_lucru' => 'În coadă pentru generare…', 'eroare' => null]);
+        $licitatie->update(['etapa_lucru' => 'Pregătesc generarea pachetului…', 'eroare' => null]);
         GenereazaPachet::dispatch($licitatie);
 
         return back();

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
+import { cuMesaj } from '@/lib/incarcare';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Trash2 } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
@@ -62,15 +63,15 @@ const docForm = useForm<{ tip: string; denumire: string; emis_la: string; expira
     expira_la: '',
     fisier: null,
 });
-const adaugaDoc = () =>
-    docForm.post(route('profil.documente.store'), {
-        forceFormData: true,
-        preserveScroll: true,
-        onSuccess: () => {
-            docForm.reset();
-            cheieFisier.value++; // golește și câmpul de fișier (altfel rămâne afișat fișierul anterior)
-        },
-    });
+const adaugaDoc = () => cuMesaj('Se încarcă documentul…');
+docForm.post(route('profil.documente.store'), {
+    forceFormData: true,
+    preserveScroll: true,
+    onSuccess: () => {
+        docForm.reset();
+        cheieFisier.value++; // golește și câmpul de fișier (altfel rămâne afișat fișierul anterior)
+    },
+});
 
 const expForm = useForm({ obiect: '', beneficiar: '', contract_nr: '', valoare: '', perioada: '', calitate: 'Contractant unic' });
 const adaugaExp = () => expForm.post(route('profil.experienta.store'), { preserveScroll: true, onSuccess: () => expForm.reset() });
@@ -119,7 +120,9 @@ const sterge = (url: string) => confirm('Ștergi definitiv?') && router.delete(u
                 <label v-for="[k, et] in texte" :id="'profil-' + k" :key="k" class="grid gap-1 text-sm"
                     >{{ et }}<textarea v-model="form[k]" rows="4" class="rounded-md border bg-transparent p-2" />
                 </label>
-                <Button class="w-fit" :disabled="form.processing" @click="salveaza">Salvează profilul</Button>
+                <Button class="w-fit" :disabled="form.processing" @click="salveaza">{{
+                    form.processing ? 'Se salvează…' : 'Salvează profilul'
+                }}</Button>
             </section>
 
             <section class="flex flex-col gap-3">
@@ -174,7 +177,9 @@ const sterge = (url: string) => confirm('Ștergi definitiv?') && router.delete(u
                             accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                             @change="docForm.fisier = ($event.target as HTMLInputElement).files?.[0] ?? null"
                     /></label>
-                    <Button class="md:col-span-2" :disabled="docForm.processing || !docForm.denumire" @click="adaugaDoc">Adaugă documentul</Button>
+                    <Button class="md:col-span-2" :disabled="docForm.processing || !docForm.denumire" @click="adaugaDoc">{{
+                        docForm.processing ? 'Se încarcă…' : 'Adaugă documentul'
+                    }}</Button>
                     <InputError class="md:col-span-6" :message="docForm.errors.fisier || docForm.errors.expira_la" />
                 </div>
             </section>

@@ -13,6 +13,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('licitatii', [LicitatiiController::class, 'index'])->name('licitatii.index');
     Route::get('teste', [TesteController::class, 'index'])->name('teste.index');
     Route::post('teste/importa', [TesteController::class, 'importa'])->name('teste.importa');
+    Route::get('teste/stare/{licitatie}', [TesteController::class, 'stare'])->name('teste.stare');
     Route::get('licitatii/noua', [LicitatiiController::class, 'create'])->name('licitatii.create');
     Route::post('licitatii', [LicitatiiController::class, 'store'])->name('licitatii.store');
     Route::get('licitatii/{licitatie}', [LicitatiiController::class, 'show'])->name('licitatii.show');

@@ -75,7 +75,11 @@ const cuvinte: [string, string][] = [
 
 const statusuri: [string, string, string][] = [
     ['bg-zinc-100 text-zinc-800', 'Ciornă', 'În lucru, sau pachetul are încă erori care trebuie corectate.'],
-    ['bg-blue-100 text-blue-800', 'Extragere în curs', 'Platforma citește documentele. Așteaptă; pagina se actualizează singură.'],
+    [
+        'bg-blue-100 text-blue-800',
+        'Extragere în curs',
+        'Platforma citește documentele. Caseta albastră arată pasul curent (ex. „Documentul 2 din 3 … OCR, pagina 4 din 7”); pagina se actualizează singură.',
+    ],
     ['bg-amber-100 text-amber-800', 'De aprobat', 'Pachetul e generat fără erori și așteaptă aprobarea unui coleg.'],
     ['bg-green-100 text-green-800', 'Validată', 'Aprobat. Arhiva se numește „Oferta_VALIDATA_…” și e gata de semnat și depus.'],
 ];

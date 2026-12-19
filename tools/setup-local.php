@@ -42,7 +42,11 @@ seteaza($env, 'DB_CONNECTION', 'sqlite');
 foreach (['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'] as $k) {
     $env = preg_replace('/^'.$k.'=.*$/m', '# '.$k.'=', $env);
 }
-seteaza($env, 'QUEUE_CONNECTION', 'sync');   // local: fără worker separat
+// Lucrările lungi (citirea documentelor, generarea) rulează în fereastra „lucrări în fundal” pornită de
+// porneste.bat; așa pagina rămâne liberă și arată pe ce pas e lucrul.
+seteaza($env, 'QUEUE_CONNECTION', 'database');
+// o citire cu OCR poate dura câteva minute: lucrul nu trebuie reluat de coadă cât rulează
+seteaza($env, 'DB_QUEUE_RETRY_AFTER', '7200');
 seteaza($env, 'MAIL_MAILER', 'log');
 
 // LibreOffice și pdftotext: căile obișnuite pe Windows

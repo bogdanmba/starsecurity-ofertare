@@ -29,12 +29,13 @@ class ExtrageLicitatie implements ShouldQueue
         $disk = Storage::disk(config('ofertare.storage_disk'));
 
         $t->update(['status' => 'extragere', 'etapa_lucru' => 'Citesc documentele…', 'eroare' => null]);
-        foreach ($t->files as $f) {
-            if ($f->text !== null) {
-                continue;
-            }
-            $t->update(['etapa_lucru' => 'Citesc '.$f->nume_original.'…']);
+        $deCitit = $t->files->whereNull('text')->values();
+        foreach ($deCitit as $i => $f) {
+            $prefix = 'Documentul '.($i + 1).' din '.$deCitit->count().' („'.$f->nume_original.'”): ';
+            $t->update(['etapa_lucru' => $prefix.'încep citirea…']);
+            $text->progres = fn (string $m) => $t->update(['etapa_lucru' => $prefix.$m]);
             $r = $text->extrage($disk->path($f->path));
+            $text->progres = null;
             $pdfRel = null;
             if ($r['pdf'] !== $disk->path($f->path)) {
                 $pdfRel = $f->path.'.pdf';
@@ -46,7 +47,7 @@ class ExtrageLicitatie implements ShouldQueue
 
         // Fără cheie API: extragere prin reguli (date cu format fix); textele rămân de scris de om.
         $cuAi = config('ofertare.anthropic.fake') || config('ofertare.anthropic.api_key');
-        $t->update(['etapa_lucru' => $cuAi ? 'AI-ul completează fișa procedurii…' : 'Extrag datele prin reguli (fără AI)…']);
+        $t->update(['etapa_lucru' => $cuAi ? 'AI-ul completează fișa procedurii…' : 'Caut în documente datele licitației (procedură, valoare, ore, termen, garanție)…']);
         $extras = $cuAi ? $ai->extrageFisa($t) : $reguli->extrage($t);
         $t->fisa = ExtractorAI::inFisa($extras);
         $t->continut = [
@@ -68,7 +69,8 @@ class ExtrageLicitatie implements ShouldQueue
         if ($observatii) {
             $t->continut = array_merge($t->continut, ['observatii' => array_merge($t->continut['observatii'], $observatii)]);
         }
-        if ($obiect = $t->field('obiect_scurt')) {
+        // licitațiile de test își păstrează titlul „TEST · …”
+        if (! $t->test_set && ($obiect = $t->field('obiect_scurt'))) {
             $t->titlu = $obiect;
         }
         $t->etapa_lucru = $cuAi ? 'AI-ul redactează capitolele specifice obiectivului…' : null;

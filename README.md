@@ -30,7 +30,9 @@ Fluxul de aprobare cu roluri, emailul și WhatsApp sunt în etapa 2.
    Fără ele, PDF-urile scanate (majoritatea caietelor de sarcini din SEAP) nu pot fi citite fără AI.
 2. Dublu-click pe `porneste.bat`. Prima dată instalează dependențele (câteva minute), creează baza de date
    SQLite și afișează **o singură dată** parola contului `ofertare@starsecurity.ro`.
-3. Se deschide http://127.0.0.1:8000. Închide fereastra neagră ca să oprești aplicația.
+3. Se deschide http://127.0.0.1:8000. Pe lângă fereastra principală pornește, minimizată, fereastra
+   „Ofertare - lucrări în fundal”: în ea rulează citirea documentelor (inclusiv OCR) și generarea pachetului,
+   iar pagina arată pas cu pas ce se întâmplă. Închide ambele ferestre ca să oprești aplicația.
 
 Local, extragerea merge prin reguli (fără cheie API); fără LibreOffice, pachetul conține doar DOCX.
 

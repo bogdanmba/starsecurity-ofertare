@@ -19,6 +19,17 @@ const props = defineProps<{ seturi: Set[]; directoare: Record<string, string>; o
 // rezultatele importului din această sesiune (peste cele venite de la server)
 const rezultat = reactive<Record<string, { id: number; corecte: number; total: number; eroare?: string | null } | { eroare: string }>>({});
 const inLucru = ref<string | null>(null);
+const mesaj = ref('');
+const lot = ref({ nr: 0, total: 0 });
+const pauza = (ms: number) => new Promise((r) => setTimeout(r, ms));
+interface Stare {
+    id: number;
+    gata: boolean;
+    etapa_lucru: string | null;
+    eroare: string | null;
+    corecte: number;
+    total: number;
+}
 const coada = ref<string[]>([]);
 
 const randuri = computed(() =>
@@ -34,16 +45,29 @@ const total = computed(() => {
 
 async function importa(chei: string[]) {
     coada.value = [...chei];
+    lot.value = { nr: 0, total: chei.length };
     while (coada.value.length) {
         const cheie = coada.value.shift()!;
+        lot.value.nr++;
         inLucru.value = cheie;
+        mesaj.value = 'Copiez documentele setului…';
         try {
-            rezultat[cheie] = await postJson(route('teste.importa'), { cheie });
+            let s = await postJson<Stare>(route('teste.importa'), { cheie }, `Pregătesc setul ${cheie}…`);
+            // extragerea rulează în fundal: urmărim pasul curent până se termină
+            for (let i = 0; !s.gata; i++) {
+                mesaj.value = s.etapa_lucru ?? 'Pregătesc citirea documentelor…';
+                if (i === 15 && mesaj.value.startsWith('Pregătesc'))
+                    mesaj.value += ' (dacă rămâne aici, verifică fereastra „Ofertare - lucrări în fundal”)';
+                await pauza(1500);
+                s = await fetch(route('teste.stare', s.id), { headers: { Accept: 'application/json' } }).then((r) => r.json());
+            }
+            rezultat[cheie] = s.eroare ? { eroare: s.eroare } : s;
         } catch (e) {
-            rezultat[cheie] = { eroare: String(e) };
+            rezultat[cheie] = { eroare: e instanceof Error ? e.message : String(e) };
         }
     }
     inLucru.value = null;
+    mesaj.value = '';
     router.reload({ only: ['seturi'] });
 }
 const surse = computed(() => [...new Set(props.seturi.map((s) => s.sursa))]);
@@ -83,6 +107,18 @@ const surse = computed(() => [...new Set(props.seturi.map((s) => s.sursa))]);
                 Niciun set găsit în: <span v-for="(d, k) in directoare" :key="k" class="block font-mono text-xs">{{ k }}: {{ d }}</span>
             </p>
 
+            <div
+                v-if="inLucru"
+                class="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100"
+                role="status"
+                aria-live="polite"
+            >
+                <Loader2 class="size-5 shrink-0 animate-spin" />
+                <span class="flex-1"
+                    ><b>{{ lot.total > 1 ? `Import ${lot.nr} din ${lot.total}` : 'Import' }}</b> ({{ inLucru
+                    }}<template v-if="coada.length">, încă {{ coada.length }} în așteptare</template>): {{ mesaj }}</span
+                >
+            </div>
             <div v-if="total.seturi" class="rounded-xl border bg-muted/30 p-3 text-sm">
                 Total pe {{ total.seturi }} seturi importate: <b>{{ total.corecte }} / {{ total.campuri }}</b> câmpuri corecte ({{
                     Math.round((100 * total.corecte) / Math.max(1, total.campuri))
@@ -108,8 +144,8 @@ const surse = computed(() => [...new Set(props.seturi.map((s) => s.sursa))]);
                             <td class="p-3 text-right tabular-nums">{{ s.fisiere }}</td>
                             <td class="p-3 text-right tabular-nums">{{ s.campuri }}</td>
                             <td class="whitespace-nowrap p-3">
-                                <span v-if="inLucru === s.cheie" class="flex items-center gap-1 text-blue-700"
-                                    ><Loader2 class="size-4 animate-spin" /> extrag…</span
+                                <span v-if="inLucru === s.cheie" class="flex max-w-sm items-start gap-1 whitespace-normal text-blue-700"
+                                    ><Loader2 class="mt-0.5 size-4 shrink-0 animate-spin" /> {{ mesaj }}</span
                                 >
                                 <span v-else-if="coada.includes(s.cheie)" class="text-muted-foreground">în așteptare</span>
                                 <span v-else-if="s.eroare" class="text-red-700">eroare: {{ s.eroare }}</span>

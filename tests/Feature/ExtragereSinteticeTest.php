@@ -108,3 +108,23 @@ it('ia obiectul și autoritatea din fișa de date SEAP, nu dintr-o formulă de p
     expect($c['obiect']['value'])->toBe('Servicii de pază, monitorizare și intervenție la Atelier Domnești')
         ->and($c['autoritate']['value'])->toContain('Romsilva RA, prin Direcția Silvică Argeș');
 });
+
+it('raportează progresul OCR pagină cu pagină', function () {
+    if (! ExtractorText::ocrDisponibil()) {
+        $this->markTestSkipped('Tesseract sau pdftoppm lipsesc');
+    }
+    $pdf = base_path('tests/fixtures/scanat_2_pagini.pdf');
+    foreach (glob(storage_path('app/cache-ocr/'.sha1_file($pdf).'-*.txt')) as $f) {
+        unlink($f);
+    }
+    $x = app(ExtractorText::class);
+    $mesaje = [];
+    $x->progres = function (string $m) use (&$mesaje) {
+        $mesaje[] = $m;
+    };
+    $x->extrage($pdf);
+
+    expect($mesaje)->toContain('citesc textul…')
+        ->toContain('document scanat: recunosc textul (OCR), pagina 1 din 2…')
+        ->toContain('document scanat: recunosc textul (OCR), pagina 2 din 2…');
+});

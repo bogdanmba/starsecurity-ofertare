@@ -2,6 +2,7 @@
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cuMesaj } from '@/lib/incarcare';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Download, Pencil, Plus, Trash2, Upload } from 'lucide-vue-next';
@@ -31,6 +32,7 @@ const stergeSet = (s: Set) => confirm(`Ștergi tipul de ofertă „${s.nume}” 
 // documente
 function versiuneNoua(f: Fisier, e: Event) {
     const file = (e.target as HTMLInputElement).files?.[0];
+    if (file) cuMesaj('Se încarcă versiunea nouă a șablonului…');
     if (file) router.post(route('sabloane.versiune', f.id), { fisier: file }, { forceFormData: true, preserveScroll: true });
 }
 const editatFisier = ref<number | null>(null);

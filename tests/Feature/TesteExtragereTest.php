@@ -38,3 +38,15 @@ it('importă un set ca licitație de test, cu scorul în listă și în fișă',
 it('refuză un set inexistent', function () {
     $this->postJson(route('teste.importa'), ['cheie' => 'sintetice/../../etc'])->assertStatus(422);
 });
+
+it('arată starea importului: progresul cât rulează, scorul la final', function () {
+    $r = $this->postJson(route('teste.importa'), ['cheie' => 'sintetice/01_licitatie_deschisa_L98_pdf'])->assertOk();
+    expect($r->json('gata'))->toBeTrue();
+    $t = Tender::findOrFail($r->json('id'));
+    $this->getJson(route('teste.stare', $t))->assertOk()->assertJson(['gata' => true, 'corecte' => 17]);
+
+    $t->update(['status' => 'extragere', 'etapa_lucru' => 'Documentul 1 din 2 („x.pdf”): citesc textul…']);
+    $this->getJson(route('teste.stare', $t))->assertOk()
+        ->assertJson(['gata' => false, 'etapa_lucru' => 'Documentul 1 din 2 („x.pdf”): citesc textul…'])
+        ->assertJsonMissing(['corecte' => 17]);
+});

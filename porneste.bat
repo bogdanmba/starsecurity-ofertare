@@ -23,6 +23,11 @@ if not exist public\build\manifest.json (
 
 call php tools\setup-local.php || (pause & exit /b 1)
 
+rem Lucrarile lungi (citirea documentelor, OCR, generarea pachetului) ruleaza intr-o a doua fereastra,
+rem minimizata, ca pagina sa ramana libera si sa arate pe ce pas e lucrul. Cele vechi se opresc singure.
+call php artisan queue:restart >nul 2>nul
+start "Ofertare - lucrari in fundal (nu inchide)" /min cmd /c "call php -d memory_limit=1G artisan queue:work --tries=1 --timeout=0 --sleep=1"
+
 echo.
 echo Aplicatia porneste la http://127.0.0.1:8000  (inchide fereastra ca s-o opresti)
 start "" http://127.0.0.1:8000

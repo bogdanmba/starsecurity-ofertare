@@ -22,6 +22,16 @@ class ExtractorText
     /** Sub atâtea caractere (fără spații), pagina e considerată imagine. */
     private const MIN_CARACTERE_PAGINA = 40;
 
+    /** Primește mesaje despre ce face acum (pentru bara de progres din pagină). */
+    public ?\Closure $progres = null;
+
+    private function raporteaza(string $mesaj): void
+    {
+        if ($this->progres) {
+            ($this->progres)($mesaj);
+        }
+    }
+
     /** @return array{text: string, pagini: int, scanat: bool, ocr: bool, pdf: string} */
     public function extrage(string $path): array
     {
@@ -33,7 +43,11 @@ class ExtractorText
         if ($ext !== 'pdf' && ! Binare::exista('soffice')) {
             return $this->textOfficeFaraLibreOffice($path);
         }
+        if ($ext !== 'pdf') {
+            $this->raporteaza('transform documentul în PDF (LibreOffice)…');
+        }
         $pdf = $ext === 'pdf' ? $path : $this->inPdf($path);
+        $this->raporteaza('citesc textul…');
         if (! Binare::exista('pdftotext', '-v')) {
             return $this->textPdfInPhp($pdf);
         }
@@ -97,12 +111,14 @@ class ExtractorText
 
         $dir = sys_get_temp_dir().'/ocr-'.bin2hex(random_bytes(4));
         @mkdir($dir, 0775, true);
+        $total = count($pagini);
         try {
             foreach ($pagini as $i => $textPagina) {
                 if (mb_strlen(preg_replace('/\s+/u', '', $textPagina)) >= self::MIN_CARACTERE_PAGINA) {
                     continue;
                 }
                 $nr = $i + 1;
+                $this->raporteaza("document scanat: recunosc textul (OCR), pagina {$nr} din {$total}…");
                 $png = $dir.'/p'.$nr;
                 $r = Process::timeout(120)->run([config('ofertare.pdftoppm'), '-r', (string) config('ofertare.ocr.dpi'),
                     '-gray', '-png', '-singlefile', '-f', (string) $nr, '-l', (string) $nr, $pdf, $png]);

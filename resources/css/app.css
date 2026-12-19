@@ -89,3 +89,13 @@ html {
         @apply bg-background text-foreground;
     }
 }
+
+/* bară de progres „nedeterminată” (lucru în desfășurare, fără procent) */
+@keyframes nedeterminat {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(300%);
+    }
+}

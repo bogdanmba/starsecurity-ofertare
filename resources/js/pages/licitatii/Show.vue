@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { getJson, lei, postJson } from '@/lib/http';
+import { cuMesaj } from '@/lib/incarcare';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { AlertTriangle, ArrowRight, CheckCircle2, Download, FileText, LoaderCircle, Plus, RefreshCw, Trash2, XCircle } from 'lucide-vue-next';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
@@ -37,6 +38,7 @@ interface Licitatie {
     status: string;
     status_eticheta: string;
     etapa_lucru: string | null;
+    etapa_secunde: number | null;
     eroare: string | null;
     fisa: Record<string, Camp> | null;
     continut: Record<string, any> | null;
@@ -87,13 +89,44 @@ watch(
 );
 onBeforeUnmount(() => timer && clearInterval(timer));
 
+// Cât durează lucrul curent (cronometrul pornește când pagina vede lucrul) și dacă pare blocat
+const inceputLucru = ref<number | null>(null);
+const acum = ref(Date.now());
+const ceas = setInterval(() => (acum.value = Date.now()), 1000);
+onBeforeUnmount(() => clearInterval(ceas));
+watch(
+    () => !!L.value.etapa_lucru,
+    (da) => (inceputLucru.value = da ? Date.now() - (L.value.etapa_secunde ?? 0) * 1000 : null),
+    { immediate: true },
+);
+const durataLucru = computed(() => {
+    if (inceputLucru.value === null) return '';
+    const s = Math.max(0, Math.floor((acum.value - inceputLucru.value) / 1000));
+    return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+});
+// „Pregătesc…” care nu trece mai departe = fereastra de lucru în fundal nu rulează
+const pareNepornit = computed(
+    () => !!L.value.etapa_lucru?.startsWith('Pregătesc') && inceputLucru.value !== null && acum.value - inceputLucru.value > 20000,
+);
+const ceDureaza = computed(() => {
+    const e = L.value.etapa_lucru ?? '';
+    if (e.includes('OCR')) return 'Documentele scanate se citesc pagină cu pagină: aproximativ 3–6 secunde pe pagină.';
+    if (e.includes('PDF')) return 'Transformarea în PDF durează de obicei sub un minut.';
+    if (/generare|Completez|Verific|Aprobare|ZIP/.test(e)) return 'Generarea durează de obicei 30 de secunde – 2 minute.';
+    return 'Citirea durează de la câteva secunde (documente cu text) la câteva minute (documente scanate).';
+});
+
 // ---- documente
 const fisiereNoi = useForm<{ fisiere: File[] }>({ fisiere: [] });
 function adaugaFisiere(e: Event) {
     fisiereNoi.fisiere = Array.from((e.target as HTMLInputElement).files ?? []);
+    cuMesaj('Se trimit documentele noi…');
     fisiereNoi.post(route('licitatii.fisiere', L.value.id), { forceFormData: true, preserveScroll: true });
 }
-const reextrage = () => router.post(route('licitatii.extrage', L.value.id), {}, { preserveScroll: true });
+const reextrage = () => {
+    cuMesaj('Pornesc citirea din nou a documentelor…');
+    router.post(route('licitatii.extrage', L.value.id), {}, { preserveScroll: true });
+};
 
 // ---- fișa procedurii
 const fisaForm = useForm<{ fisa: Record<string, { value: string | null; confirmed: boolean }> }>({ fisa: {} });
@@ -205,10 +238,11 @@ const calcul = ref<Calcul | null>(null);
 let deb: ReturnType<typeof setTimeout> | null = null;
 async function recalculeaza() {
     if (!props.licitatie.fisa) return;
-    calcul.value = await postJson<Calcul>(route('licitatii.calculeaza', L.value.id), {
-        parametri: parametri.value,
-        pret_unitar: pretUnitar.value || null,
-    });
+    calcul.value = await postJson<Calcul>(
+        route('licitatii.calculeaza', L.value.id),
+        { parametri: parametri.value, pret_unitar: pretUnitar.value || null },
+        'Recalculez costul pe oră și prețul recomandat…',
+    );
 }
 watch(
     [parametri, pretUnitar],
@@ -233,13 +267,19 @@ const pretNesalvat = computed(() => Number(pretUnitar.value || 0) !== Number(pro
 // ---- generare
 const preverificari = ref<Verificare[] | null>(null);
 async function verificaAcum() {
-    preverificari.value = await getJson<Verificare[]>(route('licitatii.verifica', L.value.id));
+    preverificari.value = await getJson<Verificare[]>(route('licitatii.verifica', L.value.id), 'Verific dacă pachetul poate fi generat…');
 }
 watch(tab, (t) => {
     if (t === 'pachet' && props.licitatie.fisa) verificaAcum();
 });
-const genereaza = () => router.post(route('licitatii.genereaza', L.value.id), {}, { preserveScroll: true });
-const aproba = () => router.post(route('licitatii.aproba', L.value.id), {}, { preserveScroll: true });
+const genereaza = () => {
+    cuMesaj('Pornesc generarea pachetului…');
+    router.post(route('licitatii.genereaza', L.value.id), {}, { preserveScroll: true });
+};
+const aproba = () => {
+    cuMesaj('Pornesc aprobarea: pachetul se generează din nou, cu numele tău…');
+    router.post(route('licitatii.aproba', L.value.id), {}, { preserveScroll: true });
+};
 const respingere = useForm({ comentariu: '' });
 const respinge = () => respingere.post(route('licitatii.respinge', L.value.id), { preserveScroll: true, onSuccess: () => respingere.reset() });
 const blocante = computed(() => (L.value.verificari ?? []).filter((v) => v.nivel === 'blocant').length);
@@ -363,8 +403,27 @@ async function mergi(t: Tinta) {
                 </div>
             </div>
 
-            <div v-if="L.etapa_lucru" class="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-                <LoaderCircle class="size-4 animate-spin" /> {{ L.etapa_lucru }}
+            <div
+                v-if="L.etapa_lucru"
+                class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100"
+                role="status"
+                aria-live="polite"
+            >
+                <div class="flex items-center gap-3">
+                    <LoaderCircle class="size-6 shrink-0 animate-spin" />
+                    <div class="flex-1">
+                        <p class="font-medium">{{ L.etapa_lucru }}</p>
+                        <p class="mt-0.5 text-xs opacity-80">{{ ceDureaza }} Poți rămâne pe pagină: se actualizează singură.</p>
+                    </div>
+                    <span class="text-xs tabular-nums opacity-80">{{ durataLucru }}</span>
+                </div>
+                <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900">
+                    <div class="h-full w-1/3 animate-[nedeterminat_1.2s_ease-in-out_infinite] rounded-full bg-blue-600" />
+                </div>
+                <p v-if="pareNepornit" class="mt-3 rounded-md bg-amber-100 p-2 text-amber-900">
+                    Lucrul nu a început încă. Verifică dacă e deschisă fereastra „Ofertare - lucrări în fundal” (pornită de porneste.bat, de obicei
+                    minimizată în bara de jos). Dacă nu e, închide aplicația și pornește din nou porneste.bat.
+                </p>
             </div>
             <div v-if="L.eroare" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"><b>Eroare:</b> {{ L.eroare }}</div>
             <div v-if="page.props.flash?.success" class="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">
@@ -447,7 +506,9 @@ async function mergi(t: Tinta) {
                         >
                         <span v-else class="text-green-800">Toate valorile critice sunt verificate.</span>
                         <Button size="sm" variant="outline" @click="confirmaCritice">Marchează critice ca verificate</Button>
-                        <Button size="sm" :disabled="fisaForm.processing || !fisaForm.isDirty" @click="salveazaFisa">Salvează fișa</Button>
+                        <Button size="sm" :disabled="fisaForm.processing || !fisaForm.isDirty" @click="salveazaFisa">{{
+                            fisaForm.processing ? 'Se salvează…' : 'Salvează fișa'
+                        }}</Button>
                     </div>
                     <div class="overflow-x-auto rounded-xl border">
                         <table class="w-full text-sm">
@@ -500,7 +561,9 @@ async function mergi(t: Tinta) {
                         </table>
                     </div>
                     <div class="flex justify-end">
-                        <Button :disabled="fisaForm.processing || !fisaForm.isDirty" @click="salveazaFisa">Salvează fișa</Button>
+                        <Button :disabled="fisaForm.processing || !fisaForm.isDirty" @click="salveazaFisa">{{
+                            fisaForm.processing ? 'Se salvează…' : 'Salvează fișa'
+                        }}</Button>
                     </div>
                 </template>
             </section>
@@ -647,7 +710,9 @@ async function mergi(t: Tinta) {
                         >
                     </div>
                     <div class="flex justify-end">
-                        <Button :disabled="continutForm.processing || !continutForm.isDirty" @click="salveazaContinut">Salvează textele</Button>
+                        <Button :disabled="continutForm.processing || !continutForm.isDirty" @click="salveazaContinut">{{
+                            continutForm.processing ? 'Se salvează…' : 'Salvează textele'
+                        }}</Button>
                     </div>
                 </template>
             </section>
@@ -720,7 +785,9 @@ async function mergi(t: Tinta) {
                                 }}</b></span
                             >
                         </div>
-                        <Button class="mt-3" :disabled="salvarePret" @click="salveazaPret">Salvează prețul și parametrii</Button>
+                        <Button class="mt-3" :disabled="salvarePret" @click="salveazaPret">{{
+                            salvarePret ? 'Se salvează…' : 'Salvează prețul și parametrii'
+                        }}</Button>
                         <span v-if="pretNesalvat" class="ml-2 text-xs text-amber-700">nesalvat</span>
                     </div>
                 </div>

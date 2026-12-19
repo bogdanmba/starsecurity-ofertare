@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
+import { cuMesaj } from '@/lib/incarcare';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { BellRing, ExternalLink, EyeOff, FileText, LoaderCircle, RefreshCw, Star, Undo2, X } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
@@ -167,6 +168,7 @@ function seteaza(r: Rand, status: Rand['status']) {
 }
 function verifica() {
     verificaInCurs.value = true;
+    cuMesaj('Caut licitații noi în sursele configurate (poate dura până la un minut)…');
     router.post(route('radar.verifica'), {}, { preserveScroll: true, onFinish: () => (verificaInCurs.value = false) });
 }
 
@@ -470,7 +472,7 @@ const zileText = (r: Rand) =>
                                             size="sm"
                                             variant="outline"
                                             class="whitespace-nowrap"
-                                            @click="router.post(route('radar.preia', r.id))"
+                                            @click="(cuMesaj('Descarc documentația și creez licitația…'), router.post(route('radar.preia', r.id)))"
                                             >Preia în ofertare</Button
                                         >
                                     </template>

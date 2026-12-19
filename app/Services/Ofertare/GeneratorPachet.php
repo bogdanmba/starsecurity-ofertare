@@ -24,6 +24,16 @@ class GeneratorPachet
         private ExtractorText $text,
     ) {}
 
+    /** Primește mesaje despre ce face acum (pentru bara de progres din pagină). */
+    public ?\Closure $progres = null;
+
+    private function raporteaza(string $mesaj): void
+    {
+        if ($this->progres) {
+            ($this->progres)($mesaj);
+        }
+    }
+
     /** @return array{zip: string, verificari: array} */
     public function genereaza(Tender $t, ?string $aprobatDe = null): array
     {
@@ -36,6 +46,7 @@ class GeneratorPachet
         File::ensureDirectoryExists($lucru.'/docx');
         File::ensureDirectoryExists($lucru.'/pdf');
 
+        $this->raporteaza('Verific datele licitației…');
         $verificari = $this->verificari->peDate($t);
 
         // 1. Documentele, cu ghidul la final (are nevoie de rezultatul tuturor verificărilor).
@@ -43,9 +54,12 @@ class GeneratorPachet
             ->sortBy(fn ($f) => str_starts_with(basename($f->path), '00_') ? 999 : $f->ordine);
         $texte = [];
         $iesiri = [];
+        $nr = 0;
         foreach ($fisiere as $f) {
+            $this->raporteaza('Completez documentul '.(++$nr).' din '.$fisiere->count().': '.$f->document.'…');
             $esteGhid = str_starts_with(basename($f->path), '00_');
             if ($esteGhid) {
+                $this->raporteaza('Verific documentele completate (câmpuri lipsă, prețuri, date)…');
                 $verificari = array_merge($verificari, $this->verificari->peDocumente($t, $texte, $this->textDocumentatie($t)));
             }
             $v = $this->valori->construieste($t, $firma, $esteGhid ? $verificari : [], $aprobatDe);
@@ -59,6 +73,7 @@ class GeneratorPachet
         // 2. PDF-uri (LibreOffice), aceeași ordine. Fără LibreOffice, pachetul conține doar DOCX.
         $cuPdf = Binare::exista('soffice');
         if ($cuPdf) {
+            $this->raporteaza('Transform cele '.count($iesiri).' documente în PDF (LibreOffice) – durează de obicei 20–60 de secunde…');
             $this->text->toateInPdf(array_map(fn ($n) => "$lucru/docx/$n.docx", $iesiri), "$lucru/pdf");
         } else {
             $verificari[] = ['cod' => 'pdf', 'nivel' => 'avertisment', 'titlu' => 'PDF-urile nu au fost generate',
@@ -71,6 +86,7 @@ class GeneratorPachet
         $zipRel = 'pachete/'.$t->id.'/'.$prefix.Str::slug($t->field('obiect_scurt', $t->titlu), '_').'_'.now('Europe/Bucharest')->format('Ymd_His').'.zip';
         $zipAbs = $disk->path($zipRel);
         File::ensureDirectoryExists(dirname($zipAbs));
+        $this->raporteaza('Creez arhiva ZIP…');
         $zip = new ZipArchive;
         if ($zip->open($zipAbs, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('Nu pot crea arhiva ZIP.');

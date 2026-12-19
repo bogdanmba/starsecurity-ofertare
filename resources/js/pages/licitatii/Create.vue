@@ -28,8 +28,16 @@ function alege(e: Event) {
     form.fisiere = Array.from((e.target as HTMLInputElement).files ?? []);
 }
 function trimite() {
-    form.post(route('licitatii.store'), { forceFormData: true });
+    form.post(route('licitatii.store'), { forceFormData: true, headers: { 'X-Indicator-Propriu': '1' } });
 }
+const marime = computed(() => form.fisiere.reduce((s, f) => s + f.size, 0));
+const mb = (b: number) => (b / 1048576).toLocaleString('ro-RO', { maximumFractionDigits: 1 });
+const procent = computed(() => form.progress?.percentage ?? 0);
+const mesajTrimitere = computed(() =>
+    procent.value < 100
+        ? `Se trimit ${form.fisiere.length} ${form.fisiere.length === 1 ? 'fișier' : 'fișiere'}: ${mb((marime.value * procent.value) / 100)} din ${mb(marime.value)} MB`
+        : 'Fișierele au ajuns. Le salvez și deschid pagina licitației, unde vezi cum sunt citite…',
+);
 // toate erorile pe fișiere (fisiere, fisiere.0, fisiere.1…), cu numele fișierului
 const eroriFisiere = computed(() =>
     Object.entries(form.errors)
@@ -99,10 +107,27 @@ const eroriFisiere = computed(() =>
                 <Button type="submit" :disabled="form.processing || !form.fisiere.length">
                     <LoaderCircle v-if="form.processing" class="size-4 animate-spin" /> Încarcă și extrage datele
                 </Button>
-                <span class="text-sm text-muted-foreground"
+                <span v-if="!form.processing" class="text-sm text-muted-foreground"
                     >Platforma citește documentele și completează fișa procedurii: de la câteva secunde la 1–2 minute (mai mult pentru PDF-uri
                     scanate). Nu închide pagina.</span
                 >
+            </div>
+            <div
+                v-if="form.processing"
+                class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100"
+                role="status"
+                aria-live="polite"
+            >
+                <div class="flex items-center gap-3">
+                    <LoaderCircle class="size-5 shrink-0 animate-spin" />
+                    <p class="flex-1 font-medium">{{ mesajTrimitere }}</p>
+                    <span v-if="procent < 100" class="tabular-nums">{{ procent }}%</span>
+                </div>
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-blue-900">
+                    <div v-if="procent < 100" class="h-full rounded-full bg-blue-600 transition-all" :style="{ width: procent + '%' }" />
+                    <div v-else class="h-full w-1/3 animate-[nedeterminat_1.2s_ease-in-out_infinite] rounded-full bg-blue-600" />
+                </div>
+                <p class="mt-2 text-xs opacity-80">Nu închide pagina până nu se deschide licitația.</p>
             </div>
         </form>
     </AppLayout>

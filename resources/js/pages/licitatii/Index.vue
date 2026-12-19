@@ -2,21 +2,38 @@
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { BellRing, FlaskConical, Plus } from 'lucide-vue-next';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { BellRing, FlaskConical, LoaderCircle, Plus } from 'lucide-vue-next';
+import { onBeforeUnmount, watch } from 'vue';
 
 interface Licitatie {
     id: number;
     titlu: string;
     status: string;
     status_eticheta: string;
+    etapa_lucru: string | null;
     autoritate: string | null;
     termen: string | null;
     pret_unitar: string | null;
     actualizat: string;
     test: { corecte: number; total: number } | null;
 }
-defineProps<{ licitatii: Licitatie[] }>();
+const props = defineProps<{ licitatii: Licitatie[] }>();
+
+// cât timp o licitație e în lucru (citire/generare), lista se actualizează singură
+let timer: ReturnType<typeof setInterval> | null = null;
+watch(
+    () => props.licitatii.some((l) => l.etapa_lucru),
+    (da) => {
+        if (da && !timer) timer = setInterval(() => router.reload({ only: ['licitatii'] }), 3000);
+        if (!da && timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+    },
+    { immediate: true },
+);
+onBeforeUnmount(() => timer && clearInterval(timer));
 const page = usePage<{ radar_noi?: number }>();
 
 const culori: Record<string, string> = {
@@ -91,6 +108,9 @@ const culori: Record<string, string> = {
                             <td class="p-3 text-right tabular-nums">{{ lei(l.pret_unitar) }}</td>
                             <td class="p-3">
                                 <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="culori[l.status]">{{ l.status_eticheta }}</span>
+                                <span v-if="l.etapa_lucru" class="mt-1 flex max-w-64 items-start gap-1 text-xs text-blue-800 dark:text-blue-300"
+                                    ><LoaderCircle class="mt-0.5 size-3 shrink-0 animate-spin" /> {{ l.etapa_lucru }}</span
+                                >
                             </td>
                             <td class="p-3 text-muted-foreground">{{ l.actualizat }}</td>
                         </tr>
