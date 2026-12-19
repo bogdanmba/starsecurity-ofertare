@@ -40,7 +40,7 @@ export const ajutorPagini: Record<string, AjutorPagina> = {
         ceEste: 'Aici pregătești oferta, în 5 pași, de la stânga la dreapta, cu taburile de sus. Lucrează-le în ordine.',
         pasi: [
             '1. Documentație – verifici că s-au citit toate fișierele și citești observațiile (ex. „luate din clarificări”). Aici adaugi documente venite ulterior.',
-            '2. Fișa procedurii – datele licitației găsite în documente. Rândurile GALBENE sunt importante: compară valoarea cu fragmentul citat din dreapta, corectează dacă e greșit, bifează „Verificat”, apoi „Salvează fișa”.',
+            '2. Fișa procedurii – datele licitației găsite în documente. Rândurile GALBENE sunt importante: compară valoarea cu fragmentul citat din dreapta, corectează dacă e greșit, bifează „Verificat”. Completează și câmpurile goale marcate cu roșu „Apare în documentele ofertei”. Apoi „Salvează fișa”.',
             '3. Texte propunere tehnică – descrierea obiectivului păzit (amplasament, puncte vulnerabile, posturi, consemne). Folosește „Din bibliotecă” pentru textele standard și înlocuiește tot ce e între [paranteze drepte].',
             '4. Preț – alegi prețul pe oră. Aplicația îți arată minimul legal, costul complet și plafonul autorității: prețul trebuie să fie între cost și plafon.',
             '5. Generare și descărcare – apeși „Generează pachetul”, citești verificările și descarci arhiva ZIP cu toate documentele.',

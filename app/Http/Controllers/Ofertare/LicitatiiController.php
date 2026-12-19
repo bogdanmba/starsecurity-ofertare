@@ -62,7 +62,7 @@ class LicitatiiController extends Controller
             'template_set_id' => ['required', 'exists:template_sets,id'],
             'fisiere' => ['required', 'array', 'min:1'],
             'fisiere.*' => ['file', 'max:51200', 'mimes:pdf,doc,docx,odt,rtf,zip'],
-        ]);
+        ], self::mesajeFisiere(), self::numeFisiere($r));
 
         $t = Tender::create([
             'user_id' => $r->user()->id,
@@ -118,6 +118,8 @@ class LicitatiiController extends Controller
             ],
             'campuri' => Campuri::descrieri(),
             'critice' => config('ofertare.campuri_critice'),
+            // câmpurile fișei folosite în documentele tipului de ofertă: goale, blochează pachetul
+            'in_documente' => $t->templateSet?->files->flatMap(fn ($f) => $f->campuri ?? [])->unique()->values()->all() ?? [],
             'cifre' => $c,
             'parametri_impliciti' => $calc->parametriImpliciti(),
             'biblioteca' => $this->biblioteca($t, $valori),
@@ -134,9 +136,34 @@ class LicitatiiController extends Controller
             ->all();
     }
 
+    /** Mesaje pe înțeles, cu numele fișierului: altfel un fișier respins de PHP nu lasă nicio urmă pe pagină. */
+    private static function mesajeFisiere(): array
+    {
+        $limita = ini_get('upload_max_filesize');
+
+        return [
+            'fisiere.required' => 'Alege cel puțin un document al licitației.',
+            'fisiere.*.uploaded' => "Fișierul „:attribute” nu a ajuns la server: depășește limita de încărcare a PHP ({$limita}). Pornește aplicația din nou cu porneste.bat, care ridică limita la 100 MB.",
+            'fisiere.*.file' => "Fișierul „:attribute” nu a ajuns la server: depășește limita de încărcare a PHP ({$limita}). Pornește aplicația din nou cu porneste.bat, care ridică limita la 100 MB.",
+            'fisiere.*.max' => 'Fișierul „:attribute” are peste 50 MB.',
+            'fisiere.*.mimes' => 'Fișierul „:attribute” nu e PDF, DOC/DOCX, ODT, RTF sau ZIP.',
+        ];
+    }
+
+    private static function numeFisiere(Request $r): array
+    {
+        $nume = [];
+        foreach ((array) $r->file('fisiere', []) as $i => $f) {
+            $nume["fisiere.$i"] = $f?->getClientOriginalName() ?: 'fișierul '.($i + 1);
+        }
+
+        return $nume;
+    }
+
     public function adaugaFisiere(Request $r, Tender $licitatie, IncarcareDocumentatie $incarcare): RedirectResponse
     {
-        $r->validate(['fisiere' => ['required', 'array'], 'fisiere.*' => ['file', 'max:51200', 'mimes:pdf,doc,docx,odt,rtf,zip']]);
+        $r->validate(['fisiere' => ['required', 'array'], 'fisiere.*' => ['file', 'max:51200', 'mimes:pdf,doc,docx,odt,rtf,zip']],
+            self::mesajeFisiere(), self::numeFisiere($r));
         $incarcare->adauga($licitatie, $r->file('fisiere'));
 
         return back();

@@ -61,6 +61,7 @@ interface Licitatie {
 const props = defineProps<{
     licitatie: Licitatie;
     campuri: Record<string, string>;
+    in_documente: string[];
     critice: string[];
     cifre: { plafon_orar: number | null; ore_total: number | null; valoare_estimata: number | null } | null;
     parametri_impliciti: Record<string, number>;
@@ -407,11 +408,18 @@ async function mergi(t: Tinta) {
                     </label>
                     <Button variant="outline" :disabled="!!L.etapa_lucru" @click="reextrage"><RefreshCw class="size-4" /> Extrage din nou</Button>
                 </div>
+                <p
+                    v-for="(m, k) in Object.fromEntries(Object.entries(fisiereNoi.errors).filter(([x]) => x.startsWith('fisiere')))"
+                    :key="k"
+                    class="text-sm text-red-700"
+                >
+                    {{ m }}
+                </p>
                 <p class="text-xs text-muted-foreground">
                     „Extrage din nou” înlocuiește fișa și textele redactate cu o variantă nouă; modificările tale manuale se pierd.
                 </p>
                 <div v-if="L.continut?.observatii?.length" class="rounded-xl border p-4 text-sm">
-                    <h3 class="mb-2 font-medium">Observațiile AI-ului</h3>
+                    <h3 class="mb-2 font-medium">Observații la citirea documentelor</h3>
                     <ul class="list-disc pl-5">
                         <li v-for="(o, i) in L.continut.observatii" :key="i">{{ o }}</li>
                     </ul>
@@ -465,6 +473,9 @@ async function mergi(t: Tinta) {
                                     </td>
                                     <td class="p-2">
                                         <Input v-model="fisaForm.fisa[k].value" class="min-w-64" />
+                                        <div v-if="!fisaForm.fisa[k].value && in_documente.includes(k)" class="mt-1 text-xs text-red-700">
+                                            Apare în documentele ofertei: completează-l, altfel pachetul nu trece.
+                                        </div>
                                         <div
                                             v-if="L.test?.campuri[k]"
                                             class="mt-1 text-xs"

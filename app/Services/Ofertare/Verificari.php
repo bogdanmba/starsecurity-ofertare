@@ -154,7 +154,7 @@ class Verificari
         }
         $r[] = $lipsa
             ? $this->rez('necompletate', 'blocant', 'Câmpuri necompletate în documente', collect($lipsa)
-                ->map(fn ($n, $c) => $c.($n > 1 ? " ($n documente)" : ''))->implode(', ').'. Datele firmei se completează în Profilul firmei.')
+                ->map(fn ($n, $c) => $c.($n > 1 ? " ($n documente)" : ''))->implode(', ').$this->undeSeCompleteaza(array_keys($lipsa)))
             : $this->rez('necompletate', 'ok', 'Toate câmpurile documentelor sunt completate', '');
 
         // Consecvență: numărul procedurii și denumirea firmei în fiecare document care le folosește
@@ -296,5 +296,20 @@ class Verificari
         }
 
         return $gasite;
+    }
+
+    /** Unde se completează câmpurile lipsă: în fișa licitației sau în Profilul firmei. */
+    private function undeSeCompleteaza(array $campuri): string
+    {
+        $fisa = array_intersect($campuri, array_keys(Campuri::descrieri()));
+        $parti = [];
+        if ($fisa) {
+            $parti[] = 'în Fișa procedurii ('.implode(', ', $fisa).')';
+        }
+        if (count($fisa) < count($campuri)) {
+            $parti[] = 'în Profilul firmei (datele firmei)';
+        }
+
+        return '. Se completează '.implode(' și ', $parti).'.';
     }
 }

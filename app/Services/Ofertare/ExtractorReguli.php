@@ -120,8 +120,12 @@ class ExtractorReguli
                 ['/interven\w*[^.\n]{0,100}?(?:maxim(?:um)?|cel\s+mult|în\s+(?:max\.?\s*)?)\s*(\d{1,2})'.$paranteza.'(?:\s*de)?\s*[mn]in/iu', 1],
             ],
             'caiet_nr' => [['/caiet(?:ul)?\s+de\s+sarcini\s+nr\.?\s*([A-Z0-9][A-Z0-9\/.\-]{2,40}(?:\s*(?:din|\/)\s*\d{2}\.\d{2}\.\d{4})?)/iu', 1]],
-            'obiect' => [['/(?:obiectul\s+(?:contractului|achizi[tț]iei)|denumire\s+contract|titlu(?:l)?\s+(?:contractului|achizi[tț]iei))\s*(?:este\s*[„"«]?|[:–-]\s*[„"«]?|[„"«])\s*([^"”»\n]{10,160})/iu', 1, 'trim']],
-            'autoritate' => [['/(?:autoritate|entitate)\s+contractant[ăa]\s*(?::|–|-|este)\s*([^\n,;(]{5,150})/iu', 1, 'trim']],
+            // fișa de date din SEAP: „II.1.1 Titlu:” pe un rând, titlul pe următorul
+            'obiect' => [['/II\.1\.1\)?\s*Titlu\s*:?[ \t]*\n?[ \t]*([^\n]{10,200})/iu', 1, 'trim'],
+                // (nu „obiectul contractului: tariful orar × 26.304 ore” dintr-o formulă de preț)
+                ['/(?:obiectul\s+(?:contractului|achizi[tț]iei)|denumire\s+contract|titlu(?:l)?\s+(?:contractului|achizi[tț]iei))\s*(?:este\s*[„"«]?|[:–-]\s*[„"«]?|[„"«])\s*([^"”»\n]{10,160})/iu', 1, 'trim', '/[:„"«]\s*(?:tarif|pre[tț]|valoare|suma)|×/iu']],
+            'autoritate' => [['/I\.1\)?\s*Denumire\s+(?:[sș]i|şi)\s+adres[ea]\s*:?[ \t]*\n[ \t]*([^\n]{5,150})/iu', 1, 'trim'],
+                ['/(?:autoritate|entitate)\s+contractant[ăa]\s*(?::|–|-|este)\s*([^\n,;(]{5,150})/iu', 1, 'trim']],
         ];
     }
 

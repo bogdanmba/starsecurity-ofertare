@@ -230,3 +230,23 @@ it('adaugă o singură dată Formularele 1 și 5 într-un set existent', functio
     expect($set->files()->whereIn('ordine', [2, 5])->count())->toBe(0)
         ->and($set->files()->count())->toBe(8);
 });
+
+it('arată un mesaj clar, cu numele fișierului, când PHP respinge un fișier prea mare', function () {
+    // (o cerere de test nu poate simula respingerea de către PHP; se verifică validarea direct)
+    $f = new UploadedFile(base_path('tests/fixtures/scanat_2_pagini.pdf'), 'doc atribuire paza.pdf', 'application/pdf', UPLOAD_ERR_INI_SIZE, true);
+    $c = new ReflectionClass(App\Http\Controllers\Ofertare\LicitatiiController::class);
+    $mesaje = $c->getMethod('mesajeFisiere')->invoke(null);
+    $r = Illuminate\Http\Request::create('/', 'POST', [], [], ['fisiere' => [$f]]);
+    $nume = $c->getMethod('numeFisiere')->invoke(null, $r);
+    $v = Illuminate\Support\Facades\Validator::make(['fisiere' => [$f]], ['fisiere.*' => ['file', 'max:51200']], $mesaje, $nume);
+
+    expect($v->fails())->toBeTrue()
+        ->and($v->errors()->first('fisiere.0'))->toContain('„doc atribuire paza.pdf” nu a ajuns la server')->toContain('porneste.bat');
+});
+
+it('marchează „expiră curând” doar documentele care expiră în următoarele zile', function () {
+    CompanyDocument::create(['tip' => 'onrc', 'denumire' => 'departe', 'expira_la' => now()->addYears(2)]);
+    CompanyDocument::create(['tip' => 'igpr', 'denumire' => 'aproape', 'expira_la' => now()->addDays(10)]);
+    $docs = collect($this->actingAs(User::factory()->create())->get(route('profil.edit'))->viewData('page')['props']['documente'])->keyBy('denumire');
+    expect($docs['departe']['expira_curand'])->toBeFalse()->and($docs['aproape']['expira_curand'])->toBeTrue();
+});

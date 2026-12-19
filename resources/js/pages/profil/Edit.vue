@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { lei } from '@/lib/http';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { Trash2 } from 'lucide-vue-next';
-import { onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
 
 interface Doc {
     id: number;
@@ -54,6 +54,7 @@ const texte: [string, string][] = [
 const form = useForm({ ...Object.fromEntries([...campuri, ...texte].map(([k]) => [k, props.profil[k] ?? ''])), iban: '' });
 const salveaza = () => form.put(route('profil.update'), { preserveScroll: true, onSuccess: () => form.reset('iban') });
 
+const cheieFisier = ref(0);
 const docForm = useForm<{ tip: string; denumire: string; emis_la: string; expira_la: string; fisier: File | null }>({
     tip: 'onrc',
     denumire: '',
@@ -62,7 +63,14 @@ const docForm = useForm<{ tip: string; denumire: string; emis_la: string; expira
     fisier: null,
 });
 const adaugaDoc = () =>
-    docForm.post(route('profil.documente.store'), { forceFormData: true, preserveScroll: true, onSuccess: () => docForm.reset() });
+    docForm.post(route('profil.documente.store'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            docForm.reset();
+            cheieFisier.value++; // golește și câmpul de fișier (altfel rămâne afișat fișierul anterior)
+        },
+    });
 
 const expForm = useForm({ obiect: '', beneficiar: '', contract_nr: '', valoare: '', perioada: '', calitate: 'Contractant unic' });
 const adaugaExp = () => expForm.post(route('profil.experienta.store'), { preserveScroll: true, onSuccess: () => expForm.reset() });
@@ -161,6 +169,7 @@ const sterge = (url: string) => confirm('Ștergi definitiv?') && router.delete(u
                     <label class="grid gap-1 text-sm">Expiră la<Input v-model="docForm.expira_la" type="date" /></label>
                     <label class="grid gap-1 text-sm md:col-span-4"
                         >Fișier (opțional)<input
+                            :key="cheieFisier"
                             type="file"
                             accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                             @change="docForm.fisier = ($event.target as HTMLInputElement).files?.[0] ?? null"

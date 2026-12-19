@@ -249,7 +249,10 @@ onMounted(() => {
                                 sunt scanate.
                             </li>
                         </ol>
-                        <p class="mt-2 text-sm">Se deschide pagina licitației, cu 5 taburi sus. Le parcurgi de la stânga la dreapta.</p>
+                        <p class="mt-2 text-sm">
+                            Se deschide pagina licitației, cu 5 taburi sus, direct pe tabul 2 (Fișa procedurii). Aruncă întâi o privire în tabul 1,
+                            apoi le parcurgi de la stânga la dreapta.
+                        </p>
                     </div>
 
                     <div class="flex justify-center text-muted-foreground"><ArrowDown class="size-5" /></div>
@@ -282,6 +285,11 @@ onMounted(() => {
                             </li>
                             <li>Pentru fiecare, compari valoarea cu fragmentul din „Sursa”. Dacă e greșită sau lipsește, o scrii corect.</li>
                             <li>Bifezi „Verificat”.</li>
+                            <li>
+                                Completezi și câmpurile goale care au dedesubt mesajul roșu <i>„Apare în documentele ofertei”</i>: chiar dacă nu sunt
+                                galbene, fără ele pachetul nu trece. Dacă informația nu există în documentație (ex. numărul caietului de sarcini),
+                                scrie ce se potrivește, de exemplu „publicat în SEAP odată cu anunțul”.
+                            </li>
                             <li>La final apeși <b>„Salvează fișa”</b>.</li>
                         </ol>
                         <p class="mt-2 text-sm text-amber-800">

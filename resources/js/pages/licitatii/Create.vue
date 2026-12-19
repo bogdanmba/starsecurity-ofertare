@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { LoaderCircle, Upload } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 interface DinRadar {
     id: number;
@@ -29,6 +30,12 @@ function alege(e: Event) {
 function trimite() {
     form.post(route('licitatii.store'), { forceFormData: true });
 }
+// toate erorile pe fișiere (fisiere, fisiere.0, fisiere.1…), cu numele fișierului
+const eroriFisiere = computed(() =>
+    Object.entries(form.errors)
+        .filter(([k]) => k.startsWith('fisiere'))
+        .map(([, m]) => m),
+);
 </script>
 
 <template>
@@ -73,7 +80,7 @@ function trimite() {
                 <ul v-if="form.fisiere.length" class="text-sm">
                     <li v-for="f in form.fisiere" :key="f.name">• {{ f.name }} ({{ (f.size / 1024 / 1024).toFixed(1) }} MB)</li>
                 </ul>
-                <InputError :message="form.errors.fisiere || form.errors['fisiere.0']" />
+                <InputError v-for="(m, k) in eroriFisiere" :key="k" :message="m" />
             </div>
 
             <div class="grid gap-2">
@@ -92,7 +99,10 @@ function trimite() {
                 <Button type="submit" :disabled="form.processing || !form.fisiere.length">
                     <LoaderCircle v-if="form.processing" class="size-4 animate-spin" /> Încarcă și extrage datele
                 </Button>
-                <span class="text-sm text-muted-foreground">Platforma citește documentele și completează fișa procedurii: de la câteva secunde la 1–2 minute (mai mult pentru PDF-uri scanate). Nu închide pagina.</span>
+                <span class="text-sm text-muted-foreground"
+                    >Platforma citește documentele și completează fișa procedurii: de la câteva secunde la 1–2 minute (mai mult pentru PDF-uri
+                    scanate). Nu închide pagina.</span
+                >
             </div>
         </form>
     </AppLayout>

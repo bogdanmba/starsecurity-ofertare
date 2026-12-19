@@ -97,3 +97,14 @@ it('citește posturile scrise în litere și orele pe an pe post (caietul Depoul
         ->and($c['cpv']['value'])->toBe('79713000-5')
         ->and($c['interventie_minute']['value'])->toBe('5');
 });
+
+it('ia obiectul și autoritatea din fișa de date SEAP, nu dintr-o formulă de preț', function () {
+    $this->seed(OfertareSeeder::class);
+    $t = Tender::create(['titlu' => 'x', 'template_set_id' => TemplateSet::value('id')]);
+    $t->files()->create(['nume_original' => 'doc atribuire paza.pdf', 'path' => 'x', 'pagini' => 1, 'text' => 'Prețul ofertat se calculează: obiectul contractului: tariful orar × 26.304 ore.']);
+    $t->files()->create(['nume_original' => 'Instructiuni_ofertanti_FisaDate.pdf', 'path' => 'y', 'pagini' => 1, 'text' => "Sectiunea I Autoritatea contractanta\n    I.1) Denumire si adrese\n    Regia Națională a Pădurilor – Romsilva RA, prin Direcția Silvică Argeș\nSectiunea II\n    II.1.1 Titlu:\n    Servicii de pază, monitorizare și intervenție la Atelier Domnești"]);
+    $c = app(ExtractorReguli::class)->extrage($t->load('files'))['campuri'];
+
+    expect($c['obiect']['value'])->toBe('Servicii de pază, monitorizare și intervenție la Atelier Domnești')
+        ->and($c['autoritate']['value'])->toContain('Romsilva RA, prin Direcția Silvică Argeș');
+});
